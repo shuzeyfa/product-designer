@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
-"""Scan a client-facing frontend project for product design signals and AI-slop risks."""
+"""Scan a client-facing frontend project for product design signals, dark mode readiness,
+design psychology compliance, performance hygiene, and AI-slop risks."""
 
 from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 from collections import Counter
 from pathlib import Path
@@ -19,6 +21,9 @@ UI_EXTENSIONS = {
     ".astro", ".css", ".html", ".js", ".jsx", ".mdx",
     ".scss", ".svelte", ".ts", ".tsx", ".vue",
 }
+
+MARKUP_EXTENSIONS = {".astro", ".html", ".jsx", ".mdx", ".svelte", ".tsx", ".vue"}
+CSS_EXTENSIONS = {".css", ".scss"}
 
 STACK_DEPS = {
     "next": "Next.js",
@@ -37,6 +42,7 @@ STACK_DEPS = {
     "motion": "Motion",
     "canvas-confetti": "canvas-confetti",
     "sonner": "sonner",
+    "next-themes": "next-themes",
     "next-auth": "NextAuth",
     "@auth/core": "Auth.js",
     "stripe": "Stripe",
@@ -48,21 +54,18 @@ STACK_DEPS = {
 }
 
 # Signals that indicate client-facing product work.
-#
-# These are deliberately anchored with \b. An unanchored alternation like
-# ``star|review`` matches "Get started" and "preview", which floods the trust
-# signal list with every marketing file in the repo. Keep every term a word.
+# Anchored with \b where needed to avoid substring false positives ("Get started" != "star").
 SIGNAL_PATTERNS = {
     "background_images": re.compile(
         r'background-image|bg-\[url\(|<Image[^>]+fill|object-cover|object-contain',
         re.IGNORECASE,
     ),
     "image_overlays": re.compile(
-        r'bg-black/|bg-white/|from-black|to-black|from-white|to-white',
+        r'bg-black/|bg-white/|bg-stone-950/|from-black|to-black|from-stone-950|from-white|to-white',
     ),
     "trust_signals": re.compile(
         r'\btestimonials?\b|\btestified\b|\breviews?\b|\bratings?\b|\bstars?\b|\bstarred\b'
-        r'|\blogos?\b|\bsecurity\b|\bencrypt(?:ed|ion)?\b|\bsoc\s?2\b|\bgdpr\b'
+        r'|\blogos?\b|\bsecurity\b|\bencrypt(?:ed|ion)?\b|\bsoc\s?2\b|\bgdpr\b|\bhipaa\b'
         r'|\bbadges?\b|\bguarantees?\b|\bmoney.?back\b',
         re.IGNORECASE,
     ),
@@ -72,8 +75,6 @@ SIGNAL_PATTERNS = {
         r'|\bwelcome.?screen\b',
         re.IGNORECASE,
     ),
-    # Bare ``plan`` is a variable name far more often than a pricing surface
-    # (``const plan = 'free'``), so it only counts next to a pricing verb.
     "pricing": re.compile(
         r'\bpricing\b|\btiers?\b|\bsubscriptions?\b|\bbilling\b|\bcheckout\b'
         r'|\bstripe\b|\bpayment.?intent\b|\bper.?month\b|\bmonthly.?plan\b'
@@ -86,7 +87,8 @@ SIGNAL_PATTERNS = {
         re.IGNORECASE,
     ),
     "cta_patterns": re.compile(
-        r'\bget.?started\b|\bstart.?free\b|\btry.?free\b|\bbook.?demo\b|\bfree.?trial\b',
+        r'\bstart.?free\b|\btry.?free\b|\bbook.?demo\b|\bfree.?trial\b'
+        r'|\bcreate\s+(?:your\s+)?(?:first|free|account|project)\b|\bwatch\s+(?:a\s+)?demo\b',
         re.IGNORECASE,
     ),
     "forms": re.compile(
@@ -105,11 +107,11 @@ SIGNAL_PATTERNS = {
         re.IGNORECASE,
     ),
     "illustrations": re.compile(
-        r'\bundraw\b|\bstoryset\b|\bhumaaans\b|\billustration',
+        r'\bundraw\b|\bstoryset\b|\bhumaaans\b|\bopendoodles\b|\billustration',
         re.IGNORECASE,
     ),
     "mobile_patterns": re.compile(
-        r'bottom-nav|tab.?bar|bottom.?sheet|safe.?area',
+        r'bottom-nav|tab.?bar|bottom.?sheet|safe-area',
         re.IGNORECASE,
     ),
     "accessibility": re.compile(
@@ -118,11 +120,9 @@ SIGNAL_PATTERNS = {
     ),
 }
 
-# AI-slop risk patterns — things that make client apps look generic and AI-generated.
-#
-# The violet/indigo/purple family is the default "AI product" palette. `violet`
-# is Tailwind's actual purple and is the one most often generated, so it must be
-# in the alternation alongside purple/indigo.
+# AI-slop and developer-tool tells — 17 signals in total.
+# Note: `identical_feature_icons` (e.g., using the exact same <Star /> or <Zap /> icon
+# on every feature card) requires semantic inspection of rendered feature arrays.
 AI_SLOP_PATTERNS = {
     "sparkle_magic_icons": re.compile(
         r'\bSparkles?\b|\bSparkleIcon\b|\bWandIcon\b|\bMagicWand\b|\bwand-2\b|\bsparkle',
@@ -132,6 +132,11 @@ AI_SLOP_PATTERNS = {
         r'\bseamless(?:ly)?\b|\bpowerful solution\b|\bnext.?generation\b|\bAI-powered\b'
         r'|\bgame.?changer\b|\brevolutionary\b|\bcutting.?edge\b|\bsupercharge\b'
         r'|\bunleash\b|\belevate your\b|\bin today\'s fast.?paced world\b',
+        re.IGNORECASE,
+    ),
+    "generic_hero_copy": re.compile(
+        r'\bdiscover the power of\b|\bunlock your potential\b|\btransform the way you\b'
+        r'|\bthe future of\b|\breimagine how you\b|\brevolutionize your\b',
         re.IGNORECASE,
     ),
     "purple_indigo_as_primary": re.compile(
@@ -152,14 +157,15 @@ AI_SLOP_PATTERNS = {
         r'lorem ipsum|dolor sit amet',
         re.IGNORECASE,
     ),
-    # Case-insensitive: "Learn more" and "Get started" are written in sentence
-    # case far more often than title case.
     "placeholder_cta_copy": re.compile(
-        r'["\'`>]\s*(?:get started|learn more|click here|read more)\s*[<"\'`]',
+        r'["\'`>]\s*(?:get started|learn more|click here|read more|submit)\s*[<"\'`]',
         re.IGNORECASE,
     ),
+    "placeholder_testimonials": re.compile(
+        r'\b(?:Jane Doe|John Smith|Alex Johnson|Sarah Johnson|Jane Smith|Sarah M\.)\b',
+    ),
     "fake_round_metrics": re.compile(
-        r'\b\d{2,3},000\+\s*(?:users|teams|customers|companies)\b|\b99\.9%\s*uptime\b'
+        r'\b\d{2,3},000\+\s*(?:users|teams|customers|companies)\b|\b99\.9+%\s*uptime\b'
         r'|\b4\.9\s*(?:stars|/5)\b',
         re.IGNORECASE,
     ),
@@ -168,41 +174,25 @@ AI_SLOP_PATTERNS = {
         r'|\bglow-(?:sm|md|lg|xl)\b|\bneon\b',
         re.IGNORECASE,
     ),
-    "developer_tool_signals": re.compile(
-        # The all-caps tracked eyebrow is the strongest single tell, so it only
-        # counts when the two classes appear together — `uppercase` alone is
-        # normal on tags and buttons.
-        r'\btracking-widest\b.*\buppercase\b|\buppercase\b.*\btracking-widest\b'
-        # Command palettes used as primary navigation.
-        r'|\bcmdk\b|<\/?Command(?:Dialog|Input|List|Item|Group|Empty|Separator)'
-        r'|⌘K'
-        # Version badges and changelog chips in the first viewport.
-        r'|\bv\d+\.\d+(?:\.\d+)?\b',
+    "lazy_scale_hover": re.compile(
+        r'\bhover:(?:scale-(?:105|110)|-translate-y-[12])\b',
     ),
-    # Monospace as *chrome* is a tell; monospace on actual code is the style
-    # guide. Kept separate so ``ai_slop_hits`` can suppress it in files that
-    # render code blocks or technical values.
+    "uniform_transition_all": re.compile(
+        r'\btransition-all\b',
+    ),
+    "decorative_live_dots": re.compile(
+        r'\banimate-ping\b',
+    ),
+    "developer_tool_signals": re.compile(
+        r'\btracking-widest\b.*\buppercase\b|\buppercase\b.*\btracking-widest\b'
+        r'|\bcmdk\b|<\/?Command(?:Dialog|Input|List|Item|Group|Empty|Separator)'
+        r'|⌘K|\bv\d+\.\d+(?:\.\d+)?\b',
+    ),
     "mono_as_chrome": re.compile(r'\bfont-mono\b'),
 }
 
-# Files that legitimately render code or technical values: `font-mono` there is
-# intentional, so the mono-as-chrome signal is skipped for those files.
 CODE_CONTEXT_RE = re.compile(r'<code\b|<pre\b|\bCodeBlock\b|\bSyntaxHighlighter\b|\bhighlight\.js\b')
-
 MONO_SIGNAL = "mono_as_chrome"
-
-
-def ai_slop_hits(text: str) -> Counter:
-    """Count AI-slop signals in *text*, dropping mono hits in code-bearing files."""
-    hits: Counter = Counter()
-    for name, pattern in AI_SLOP_PATTERNS.items():
-        count = len(pattern.findall(text))
-        if count:
-            hits[name] = count
-    if MONO_SIGNAL in hits and CODE_CONTEXT_RE.search(text):
-        del hits[MONO_SIGNAL]
-    return hits
-
 
 # Conversion and interaction patterns specific to client apps
 CONVERSION_PATTERNS = {
@@ -214,34 +204,71 @@ CONVERSION_PATTERNS = {
     "progress_indicator": re.compile(r'\bStepIndicator\b|\bStepper\b|\bcurrentStep\b|\bstep\s*\d+\s*(?:of|/)\s*\d+', re.IGNORECASE),
     "form_validation": re.compile(r'\bFormMessage\b|\bfieldState\b|\berrorMessage\b'),
     "responsive_images": re.compile(r'\bsizes=|next/image|loading="(?:lazy|eager)"', re.IGNORECASE),
+    "sticky_cta": re.compile(r'(?:sticky|fixed)[^"\n]*(?:bottom-0|top-0)[^"\n]*|sticky.?cta', re.IGNORECASE),
+    "exit_intent": re.compile(r'\bexit.?intent\b|\bmouseleave\b', re.IGNORECASE),
+    "ab_test_signals": re.compile(r'\bposthog\b|\bstatsig\b|\bgrowthbook\b|\bab.?test\b|\bsplit.?test\b', re.IGNORECASE),
 }
 
-HEX_RE = re.compile(r'#[0-9a-fA-F]{3,8}\b')
+# Dark mode readiness regexes
+DARK_CLASS_RE = re.compile(r'\.dark\b|\[data-theme=["\']dark["\']\]|\bdark:')
+COLOR_SCHEME_RE = re.compile(r'prefers-color-scheme|color-scheme\s*:|light-dark\(')
+THEME_TOKEN_RE = re.compile(r'--(?:background|foreground|primary|card|border|muted)\s*:')
+THEME_TOGGLE_RE = re.compile(r'\buseTheme\b|\bsetTheme\b|\bThemeProvider\b|\bnext-themes\b|\bThemeToggle\b')
+HARDCODED_BW_RE = re.compile(r'(?<!dark:)\b(?:bg-white|bg-black|text-black|text-white)\b')
 
-# Capture the full utility, including arbitrary values and directional forms.
-# A trailing \b after ``\]`` never matches (``]`` and the following character
-# are both non-word), which previously collapsed ``rounded-[2.5rem]`` and
-# ``rounded-t-lg`` into a bare ``rounded``.
+# Design psychology & typography craft regexes
+NAV_BLOCK_RE = re.compile(r'<nav\b[^>]*>.*?</nav>', re.DOTALL | re.IGNORECASE)
+NAV_ITEM_RE = re.compile(r'<(?:Link|a|NavigationMenuLink)\b')
+FORM_FIELD_RE = re.compile(r'<(?:input|textarea|select|Input|Textarea|Select|FormField)\b')
+SECTION_TAG_RE = re.compile(r'<section\b')
+PRIMARY_BTN_RE = re.compile(
+    r'<Button\b(?![^>]*variant=["\'](?:outline|ghost|secondary|link|destructive)["\'])'
+    r'|<(?:button|Link|a)\b[^>]*className=["\'][^"\']*\bbg-(?:primary|white|stone-900|zinc-900)\b'
+)
+CRAFT_PATTERNS = {
+    "tabular_nums": re.compile(r'\btabular-nums\b'),
+    "text_balance": re.compile(r'\btext-balance\b'),
+    "text_pretty": re.compile(r'\btext-pretty\b'),
+    "overscroll_contain": re.compile(r'\boverscroll-contain\b'),
+    "scroll_margin": re.compile(r'\bscroll-mt-\d+\b|scroll-margin-top'),
+}
+
+# Performance signal regexes
+NEXT_IMAGE_RE = re.compile(r'from\s+["\']next/image["\']|<Image\b')
+RAW_IMG_RE = re.compile(r'<img\b')
+LAZY_LOADING_RE = re.compile(r'loading=["\']lazy["\']')
+PRIORITY_IMG_RE = re.compile(r'\bpriority\b|fetchPriority=["\']high["\']|loading=["\']eager["\']')
+NEXT_FONT_RE = re.compile(r'from\s+["\']next/font/')
+CDN_FONT_RE = re.compile(r'https?://fonts\.googleapis\.com|https?://use\.typekit\.net')
+
+HEX_RE = re.compile(r'#[0-9a-fA-F]{3,8}\b')
 RADIUS_RE = re.compile(r'\brounded(?:-(?:[trblse]{1,2}-)?(?:none|sm|md|lg|xl|2xl|3xl|4xl|full|\[[^\]]+\]))?\b')
 
 
-def iter_files(root: Path, max_files: int) -> list[Path]:
-    """Collect UI files under *root*, skipping build and vendor directories.
+def ai_slop_hits(text: str) -> Counter:
+    """Count AI-slop signals in *text*, suppressing mono hits in code-bearing files."""
+    hits: Counter = Counter()
+    for name, pattern in AI_SLOP_PATTERNS.items():
+        count = len(pattern.findall(text))
+        if count:
+            hits[name] = count
+    if MONO_SIGNAL in hits and CODE_CONTEXT_RE.search(text):
+        del hits[MONO_SIGNAL]
+    return hits
 
-    Only the path *relative to root* is inspected for excluded directory names.
-    Testing absolute parts would skip a perfectly valid project that happens to
-    live under ``C:\\Code\\build\\...`` or in a folder called ``out``.
-    """
+
+def iter_files(root: Path, max_files: int) -> list[Path]:
+    """Collect UI files under *root*, pruning excluded directories before descending."""
     files: list[Path] = []
-    for path in root.rglob("*"):
-        if len(files) >= max_files:
-            break
-        if not path.is_file() or path.suffix not in UI_EXTENSIONS:
-            continue
-        rel_parts = path.relative_to(root).parts[:-1]
-        if any(part in EXCLUDE_DIRS for part in rel_parts):
-            continue
-        files.append(path)
+    for dirpath, dirs, filenames in os.walk(root):
+        dirs[:] = sorted(d for d in dirs if d not in EXCLUDE_DIRS)
+        current = Path(dirpath)
+        for name in sorted(filenames):
+            if len(files) >= max_files:
+                return files
+            path = current / name
+            if path.suffix in UI_EXTENSIONS:
+                files.append(path)
     return files
 
 
@@ -266,17 +293,9 @@ def read_package(root: Path) -> tuple[dict[str, str], dict[str, str]]:
 
 
 def score_file(text: str) -> int:
-    """Rank a file by how much design attention it needs.
-
-    AI-slop hits are weighted 3x: a file full of purple gradients and sparkle
-    icons is the one worth reading first, even if it has fewer product signals
-    than a plain form.
-    """
-    score = 0
-    for pattern in SIGNAL_PATTERNS.values():
-        score += len(pattern.findall(text))
-    for count in ai_slop_hits(text).values():
-        score += 3 * count
+    """Rank a file by design attention needed, weighting AI-slop hits 3x."""
+    score = sum(len(p.findall(text)) for p in SIGNAL_PATTERNS.values())
+    score += sum(3 * c for c in ai_slop_hits(text).values())
     return score
 
 
@@ -288,18 +307,44 @@ def analyze(root: Path, max_files: int) -> dict[str, Any]:
     signal_counts: Counter = Counter()
     conversion_counts: Counter = Counter()
     ai_slop_counts: Counter = Counter()
+    craft_counts: Counter = Counter()
     colors: Counter = Counter()
     radii: Counter = Counter()
     top_files: list[tuple[int, Path]] = []
 
-    background_image_files: set[str] = set()
-    trust_files: set[str] = set()
-    onboarding_files: set[str] = set()
-    auth_files: set[str] = set()
-    pricing_files: set[str] = set()
-    ai_slop_files: set[str] = set()
-    illustration_files: set[str] = set()
-    missing_label_risk_files: set[str] = set()
+    file_groups: dict[str, set[str]] = {
+        "background_images": set(),
+        "trust": set(),
+        "onboarding": set(),
+        "auth": set(),
+        "pricing": set(),
+        "illustrations": set(),
+        "ai_slop": set(),
+        "missing_labels": set(),
+    }
+
+    # Dark mode readiness accumulators
+    dark_class_hits = 0
+    color_scheme_hits = 0
+    theme_token_hits = 0
+    theme_toggle_hits = 0
+    hardcoded_bw_files: list[tuple[int, str]] = []
+
+    # Design psychology accumulators
+    nav_crowding_files: list[dict[str, Any]] = []
+    long_form_files: list[dict[str, Any]] = []
+    total_primary_ctas = 0
+    total_sections = 0
+    trust_near_cta_files: set[str] = set()
+    friction_missing_trust_files: set[str] = set()
+
+    # Performance accumulators
+    next_image_hits = 0
+    raw_img_files: set[str] = set()
+    lazy_img_hits = 0
+    priority_img_hits = 0
+    next_font_hits = 0
+    cdn_font_files: set[str] = set()
 
     for file_path in files:
         text = read_text(file_path)
@@ -307,16 +352,29 @@ def analyze(root: Path, max_files: int) -> dict[str, Any]:
             continue
 
         rel = str(file_path.relative_to(root))
+        is_markup = file_path.suffix in MARKUP_EXTENSIONS
+        is_css = file_path.suffix in CSS_EXTENSIONS
+        rel_parts_set = set(file_path.relative_to(root).parts[:-1])
+        is_primitive = bool({"ui", "primitives"} & rel_parts_set)
 
         for name, pattern in SIGNAL_PATTERNS.items():
-            signal_counts[name] += len(pattern.findall(text))
+            matches = len(pattern.findall(text))
+            signal_counts[name] += matches
+            if matches and name in ("trust_signals", "onboarding", "auth", "pricing", "illustrations"):
+                key = "trust" if name == "trust_signals" else name
+                file_groups[key].add(rel)
+            if matches and name == "background_images":
+                file_groups["background_images"].add(rel)
 
         for name, pattern in CONVERSION_PATTERNS.items():
             conversion_counts[name] += len(pattern.findall(text))
 
         for name, count in ai_slop_hits(text).items():
             ai_slop_counts[name] += count
-            ai_slop_files.add(rel)
+            file_groups["ai_slop"].add(rel)
+
+        for name, pattern in CRAFT_PATTERNS.items():
+            craft_counts[name] += len(pattern.findall(text))
 
         colors.update(HEX_RE.findall(text))
         radii.update(RADIUS_RE.findall(text))
@@ -325,37 +383,113 @@ def analyze(root: Path, max_files: int) -> dict[str, Any]:
         if score:
             top_files.append((score, file_path))
 
-        if SIGNAL_PATTERNS["background_images"].search(text):
-            background_image_files.add(rel)
-        if SIGNAL_PATTERNS["trust_signals"].search(text):
-            trust_files.add(rel)
-        if SIGNAL_PATTERNS["onboarding"].search(text):
-            onboarding_files.add(rel)
-        if SIGNAL_PATTERNS["auth"].search(text):
-            auth_files.add(rel)
-        if SIGNAL_PATTERNS["pricing"].search(text):
-            pricing_files.add(rel)
-        if SIGNAL_PATTERNS["illustrations"].search(text):
-            illustration_files.add(rel)
-
-        # Flag screens whose inputs may be missing visible labels.
-        #
-        # Skip design-system primitives: `components/ui/input.tsx` forwards
-        # `placeholder` by design and is *supposed* to have no label. The label
-        # belongs at the call site, so flagging the primitive is pure noise.
-        is_primitive = bool({"ui", "primitives"} & set(file_path.relative_to(root).parts[:-1]))
+        # Missing visible labels on form controls
         has_input = re.search(r'<(?:input|textarea|select)\b|placeholder=', text)
         has_label = re.search(r'FormLabel|<label\b|htmlFor=|aria-label(?:ledby)?=|\bLabel\b', text)
-        if (
-            file_path.suffix in {".tsx", ".jsx"}
-            and not is_primitive
-            and has_input
-            and not has_label
-        ):
-            missing_label_risk_files.add(rel)
+        if file_path.suffix in {".tsx", ".jsx"} and not is_primitive and has_input and not has_label:
+            file_groups["missing_labels"].add(rel)
+
+        # Dark mode readiness checks
+        dark_class_hits += len(DARK_CLASS_RE.findall(text))
+        color_scheme_hits += len(COLOR_SCHEME_RE.findall(text))
+        if is_css:
+            theme_token_hits += len(THEME_TOKEN_RE.findall(text))
+        theme_toggle_hits += len(THEME_TOGGLE_RE.findall(text))
+        if is_markup and not SIGNAL_PATTERNS["background_images"].search(text):
+            bw_count = len(HARDCODED_BW_RE.findall(text))
+            if bw_count >= 3:
+                hardcoded_bw_files.append((bw_count, rel))
+
+        # Design psychology checks (markup files, skip ui primitives)
+        if is_markup and not is_primitive:
+            for nav_block in NAV_BLOCK_RE.findall(text):
+                nav_count = len(NAV_ITEM_RE.findall(nav_block))
+                if nav_count > 7:
+                    nav_crowding_files.append({"path": rel, "nav_items": nav_count})
+
+            field_count = len(FORM_FIELD_RE.findall(text))
+            if field_count > 5 and not SIGNAL_PATTERNS["onboarding"].search(text):
+                long_form_files.append({"path": rel, "fields": field_count})
+
+            total_sections += len(SECTION_TAG_RE.findall(text))
+            total_primary_ctas += len(PRIMARY_BTN_RE.findall(text))
+
+            has_friction = bool(
+                SIGNAL_PATTERNS["pricing"].search(text)
+                or SIGNAL_PATTERNS["auth"].search(text)
+                or SIGNAL_PATTERNS["cta_patterns"].search(text)
+            )
+            has_trust = bool(
+                SIGNAL_PATTERNS["trust_signals"].search(text)
+                or CONVERSION_PATTERNS["trust_near_cta"].search(text)
+            )
+            if has_friction and has_trust:
+                trust_near_cta_files.add(rel)
+            elif (SIGNAL_PATTERNS["pricing"].search(text) or SIGNAL_PATTERNS["auth"].search(text)) and not has_trust:
+                friction_missing_trust_files.add(rel)
+
+        # Performance signals
+        if is_markup:
+            next_image_hits += len(NEXT_IMAGE_RE.findall(text))
+            if RAW_IMG_RE.search(text):
+                raw_img_files.add(rel)
+            lazy_img_hits += len(LAZY_LOADING_RE.findall(text))
+            priority_img_hits += len(PRIORITY_IMG_RE.findall(text))
+            next_font_hits += len(NEXT_FONT_RE.findall(text))
+            if CDN_FONT_RE.search(text):
+                cdn_font_files.add(rel)
 
     detected_stack = sorted({label for dep, label in STACK_DEPS.items() if dep in deps})
     top_files.sort(reverse=True, key=lambda item: item[0])
+    hardcoded_bw_files.sort(reverse=True)
+
+    total_slop_hits = sum(ai_slop_counts.values())
+    total_positive_signals = (
+        sum(signal_counts.values())
+        + sum(conversion_counts.values())
+        + sum(craft_counts.values())
+    )
+
+    dark_mode_readiness = {
+        "has_dark_class": dark_class_hits > 0,
+        "dark_class_hits": dark_class_hits,
+        "has_color_scheme": color_scheme_hits > 0,
+        "has_theme_tokens": theme_token_hits >= 3,
+        "theme_token_count": theme_token_hits,
+        "has_theme_toggle": theme_toggle_hits > 0,
+        "potential_contrast_issues": [
+            {"path": p, "hardcoded_bw_classes": c} for c, p in hardcoded_bw_files[:8]
+        ],
+    }
+
+    design_psychology = {
+        "cta_to_section_ratio": round(total_primary_ctas / max(total_sections, 1), 2),
+        "primary_ctas_detected": total_primary_ctas,
+        "sections_detected": total_sections,
+        "nav_crowding_files": nav_crowding_files[:6],
+        "long_form_files": long_form_files[:6],
+        "trust_near_cta_files": sorted(trust_near_cta_files)[:8],
+        "friction_missing_trust_files": sorted(friction_missing_trust_files)[:8],
+        "craft_signals": dict(craft_counts.most_common()),
+    }
+
+    performance_signals = {
+        "uses_next_image": next_image_hits > 0,
+        "next_image_count": next_image_hits,
+        "raw_img_files": sorted(raw_img_files)[:8],
+        "has_lazy_loading": lazy_img_hits > 0,
+        "has_priority_images": priority_img_hits > 0,
+        "uses_next_font": next_font_hits > 0,
+        "cdn_font_files": sorted(cdn_font_files)[:6],
+    }
+
+    quick_wins = build_quick_wins(
+        ai_slop_counts=ai_slop_counts,
+        missing_labels=sorted(file_groups["missing_labels"]),
+        dark_mode=dark_mode_readiness,
+        psychology=design_psychology,
+        performance=performance_signals,
+    )
 
     return {
         "root": str(root),
@@ -366,41 +500,91 @@ def analyze(root: Path, max_files: int) -> dict[str, Any]:
             for k in sorted(scripts)
             if k in {"dev", "build", "test", "lint", "typecheck", "check"}
         },
+        "summary": {
+            "total_ai_slop_hits": total_slop_hits,
+            "total_positive_signals": total_positive_signals,
+        },
+        "quick_wins": quick_wins,
         "signals": dict(signal_counts.most_common()),
         "conversion_surfaces": dict(conversion_counts.most_common()),
         "ai_slop_risks": dict(ai_slop_counts.most_common()),
+        "dark_mode_readiness": dark_mode_readiness,
+        "design_psychology": design_psychology,
+        "performance_signals": performance_signals,
         "radii": radii.most_common(12),
         "colors": colors.most_common(12),
         "top_ui_files": [
             {"score": s, "path": str(p.relative_to(root))}
             for s, p in top_files[:12]
         ],
-        "background_image_files": sorted(background_image_files)[:10],
-        "trust_files": sorted(trust_files)[:10],
-        "onboarding_files": sorted(onboarding_files)[:8],
-        "auth_files": sorted(auth_files)[:8],
-        "pricing_files": sorted(pricing_files)[:8],
-        "illustration_files": sorted(illustration_files)[:8],
-        "ai_slop_risk_files": sorted(ai_slop_files)[:12],
-        "missing_label_risk_files": sorted(missing_label_risk_files)[:8],
+        "background_image_files": sorted(file_groups["background_images"])[:10],
+        "trust_files": sorted(file_groups["trust"])[:10],
+        "onboarding_files": sorted(file_groups["onboarding"])[:8],
+        "auth_files": sorted(file_groups["auth"])[:8],
+        "pricing_files": sorted(file_groups["pricing"])[:8],
+        "illustration_files": sorted(file_groups["illustrations"])[:8],
+        "ai_slop_risk_files": sorted(file_groups["ai_slop"])[:12],
+        "missing_label_risk_files": sorted(file_groups["missing_labels"])[:8],
     }
 
 
+def build_quick_wins(
+    ai_slop_counts: Counter,
+    missing_labels: list[str],
+    dark_mode: dict[str, Any],
+    psychology: dict[str, Any],
+    performance: dict[str, Any],
+) -> list[str]:
+    """Identify the top 3 highest-impact design and UX improvements."""
+    wins: list[str] = []
+
+    if ai_slop_counts:
+        top_slop, top_count = ai_slop_counts.most_common(1)[0]
+        wins.append(f"Eliminate '{top_slop}' ({top_count} hit(s)) to remove generic AI/tech-vibe tells.")
+    if missing_labels:
+        wins.append(f"Add visible <label> elements to {len(missing_labels)} form file(s) currently using placeholder-only inputs.")
+    if psychology["long_form_files"]:
+        wins.append(f"Split {len(psychology['long_form_files'])} long form(s) (>5 fields) into stepped onboarding or grouped sections (Hick's Law).")
+    if psychology["friction_missing_trust_files"]:
+        wins.append(f"Add trust micro-copy or social proof near pricing/auth CTAs in {len(psychology['friction_missing_trust_files'])} file(s).")
+    if not dark_mode["has_theme_tokens"] and dark_mode["potential_contrast_issues"]:
+        wins.append("Replace hardcoded bg-white/text-black utilities with semantic CSS variables for safe light/dark contrast.")
+    if performance["raw_img_files"]:
+        wins.append(f"Migrate raw <img> tags in {len(performance['raw_img_files'])} file(s) to next/image with sizes/priority to protect LCP & CLS.")
+    if performance["cdn_font_files"]:
+        wins.append("Move external Google Fonts/Typekit CDN <link> tags into next/font for zero layout shift.")
+    if not wins:
+        wins.append("Verify mobile crops, 44x44px touch targets, and empty/error states in a live browser walkthrough.")
+
+    return wins[:3]
+
+
 def print_report(report: dict[str, Any]) -> None:
-    sep = "-" * 60
+    sep = "-" * 64
+    summary = report["summary"]
 
     print(f"\nProduct design audit: {report['root']}")
     print(f"Files scanned:        {report['files_scanned']}")
-
     stack = ", ".join(report["detected_stack"]) or "No known stack detected from package.json"
     print(f"Stack:                {stack}")
+    print(
+        f"Health summary:       {summary['total_ai_slop_hits']} AI-slop risk(s)  |  "
+        f"{summary['total_positive_signals']} positive product/craft signal(s)"
+    )
 
     if report["scripts"]:
         print("\nUseful scripts:")
         for name, cmd in report["scripts"].items():
             print(f"  {name}: {cmd}")
 
-    # AI slop section — printed first because it is the most urgent
+    if report["quick_wins"]:
+        print(f"\n{sep}")
+        print("QUICK WINS (TOP 3 HIGH-IMPACT IMPROVEMENTS)")
+        print(sep)
+        for idx, win in enumerate(report["quick_wins"], start=1):
+            print(f"  {idx}. {win}")
+
+    # AI slop section — printed early because it is urgent
     print(f"\n{sep}")
     if report["ai_slop_risks"]:
         print("WARNING: AI-GENERATED DESIGN RISKS -- fix before shipping")
@@ -422,8 +606,66 @@ def print_report(report: dict[str, Any]) -> None:
         for path in report["missing_label_risk_files"]:
             print(f"  {path}")
 
-    # Only print signals that actually fired. A wall of zeroes trains the reader
-    # to skim past the section, which defeats the point of the report.
+    # Dark mode readiness
+    dm = report["dark_mode_readiness"]
+    print(f"\n{sep}")
+    print("DARK MODE READINESS")
+    print(sep)
+    print(f"  Theme tokens (--background/--primary):  {'YES' if dm['has_theme_tokens'] else 'NO'} ({dm['theme_token_count']} token definition(s))")
+    print(f"  Dark class / variant (.dark / dark:):   {'YES' if dm['has_dark_class'] else 'NO'} ({dm['dark_class_hits']} occurrence(s))")
+    print(f"  Native color-scheme / prefers-dark:     {'YES' if dm['has_color_scheme'] else 'NO'}")
+    print(f"  Theme toggle / ThemeProvider:           {'YES' if dm['has_theme_toggle'] else 'NO'}")
+    if dm["potential_contrast_issues"]:
+        print("  Hardcoded white/black contrast risks:")
+        for item in dm["potential_contrast_issues"]:
+            print(f"    {item['path']}  ({item['hardcoded_bw_classes']} hardcoded bg/text white/black classes)")
+
+    # Design psychology
+    psy = report["design_psychology"]
+    print(f"\n{sep}")
+    print("DESIGN PSYCHOLOGY & CRAFT SIGNALS")
+    print(sep)
+    print(
+        f"  CTA balance:                            {psy['primary_ctas_detected']} primary button(s) / "
+        f"{psy['sections_detected']} section(s) (ratio {psy['cta_to_section_ratio']})"
+    )
+    if psy["nav_crowding_files"]:
+        print("  Hick's Law alert — crowded navigation (>7 links):")
+        for item in psy["nav_crowding_files"]:
+            print(f"    {item['path']}  ({item['nav_items']} links)")
+    if psy["long_form_files"]:
+        print("  Hick's Law alert — long forms (>5 fields without stepper):")
+        for item in psy["long_form_files"]:
+            print(f"    {item['path']}  ({item['fields']} fields)")
+    if psy["friction_missing_trust_files"]:
+        print("  Social proof gap — pricing/auth files lacking trust copy:")
+        for path in psy["friction_missing_trust_files"]:
+            print(f"    {path}")
+    if psy["trust_near_cta_files"]:
+        print(f"  Trust near CTA detected in {len(psy['trust_near_cta_files'])} file(s).")
+    if psy["craft_signals"]:
+        print("  Modern typography & UX craft tokens:")
+        for name, count in psy["craft_signals"].items():
+            print(f"    {name:<26} {count:>4}")
+
+    # Performance signals
+    perf = report["performance_signals"]
+    print(f"\n{sep}")
+    print("PERFORMANCE SIGNALS")
+    print(sep)
+    print(f"  Uses next/image:                        {'YES' if perf['uses_next_image'] else 'NO'} ({perf['next_image_count']} usage(s))")
+    print(f"  Priority hero image markers:            {'YES' if perf['has_priority_images'] else 'NO'}")
+    print(f"  Lazy loading on below-fold media:       {'YES' if perf['has_lazy_loading'] else 'NO'}")
+    print(f"  Uses next/font:                         {'YES' if perf['uses_next_font'] else 'NO'}")
+    if perf["raw_img_files"]:
+        print("  Raw <img> tags (prefer next/image for LCP/CLS):")
+        for path in perf["raw_img_files"]:
+            print(f"    {path}")
+    if perf["cdn_font_files"]:
+        print("  External font CDN links (prefer next/font):")
+        for path in perf["cdn_font_files"]:
+            print(f"    {path}")
+
     present_signals = {k: v for k, v in report["signals"].items() if v}
     print(f"\n{sep}")
     print("PRODUCT SIGNALS")
@@ -465,54 +707,29 @@ def print_report(report: dict[str, Any]) -> None:
         for item in report["top_ui_files"][:8]:
             print(f"  {item['path']}  (score {item['score']})")
 
-    if report["background_image_files"]:
-        print(f"\n{sep}")
-        print("BACKGROUND IMAGE FILES  -- verify overlay contrast (WCAG AA)")
-        print(sep)
-        for path in report["background_image_files"]:
-            print(f"  {path}")
-
-    if report["trust_files"]:
-        print(f"\n{sep}")
-        print("TRUST SIGNAL FILES  -- verify real content, not placeholder logos/quotes")
-        print(sep)
-        for path in report["trust_files"]:
-            print(f"  {path}")
-
-    if report["auth_files"]:
-        print(f"\n{sep}")
-        print("AUTH FILES  -- check labels, error copy, mobile layout, and SSO")
-        print(sep)
-        for path in report["auth_files"]:
-            print(f"  {path}")
-
-    if report["pricing_files"]:
-        print(f"\n{sep}")
-        print("PRICING FILES  -- check tier clarity, CTA copy, and trust lines")
-        print(sep)
-        for path in report["pricing_files"]:
-            print(f"  {path}")
-
-    if report["onboarding_files"]:
-        print(f"\n{sep}")
-        print("ONBOARDING FILES  -- check progress indicator, back/skip, completion")
-        print(sep)
-        for path in report["onboarding_files"]:
-            print(f"  {path}")
-
-    if report["illustration_files"]:
-        print(f"\n{sep}")
-        print("ILLUSTRATION FILES  -- verify consistent style and brand color")
-        print(sep)
-        for path in report["illustration_files"]:
-            print(f"  {path}")
+    for label, key in (
+        ("BACKGROUND IMAGE FILES  -- verify overlay contrast (WCAG AA)", "background_image_files"),
+        ("TRUST SIGNAL FILES  -- verify real content, not placeholder logos/quotes", "trust_files"),
+        ("AUTH FILES  -- check labels, error copy, mobile layout, and SSO", "auth_files"),
+        ("PRICING FILES  -- check tier clarity, CTA copy, and trust lines", "pricing_files"),
+        ("ONBOARDING FILES  -- check progress indicator, back/skip, completion", "onboarding_files"),
+        ("ILLUSTRATION FILES  -- verify consistent style and brand color", "illustration_files"),
+    ):
+        items = report[key]
+        if items:
+            print(f"\n{sep}")
+            print(label)
+            print(sep)
+            for path in items:
+                print(f"  {path}")
 
     print(f"\n{sep}\n")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(
-        description="Scan a client-facing frontend project for product design signals and AI-slop risks.",
+        description="Scan a client-facing frontend project for product design signals, "
+        "dark mode readiness, design psychology compliance, performance hygiene, and AI-slop risks.",
     )
     parser.add_argument(
         "path",
