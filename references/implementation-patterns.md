@@ -1,108 +1,97 @@
 # Implementation Patterns
 
-Use this reference when building client-facing SaaS apps, landing pages, onboarding flows, pricing pages, auth surfaces, settings screens, or dashboards for non-technical users. Patterns target **Next.js App Router, Tailwind CSS, shadcn/ui, Radix UI, `lucide-react`, `react-hook-form`, `zod`, and `sonner`**, shaped for warmth, trust, and everyday clarity.
+Use this reference when building client-facing SaaS apps, landing pages, onboarding flows, pricing pages, auth surfaces, settings screens, or dashboards for non-technical users. Patterns target **Next.js App Router, Tailwind CSS, shadcn/ui, Radix UI, `lucide-react`, `react-hook-form`, `zod`, and `sonner`**.
 
-Adapt every pattern to the current repo rather than copying blindly. Preserve existing tokens, copy voice, and component APIs where they already work well.
+Adapt every pattern to the current repo. Keep tokens, copy, and component APIs that already work.
+
+Every `{placeholder}` is a slot. Replace it with a fact from this product. If you cannot fill a testimonial, a logo row, a metric, or a compliance line with something real, delete that block. Do not invent a customer, a rating, or a certification.
+
+Dials live in `SKILL.md`. Color, type, and radius rules live in `design-language.md`. Behavior lives in `interaction-language.md`. Motion durations live in `motion-and-icons.md`.
 
 ---
 
 ## Package Stack Patterns
 
-- **App framework:** Next.js App Router. Keep `(marketing)` layout (sticky marketing header + footer) separate from `(app)` layout (workspace sidebar + mobile bottom bar).
-- **Styling:** Tailwind CSS with `clsx`, `tailwind-merge`, and `cn(...)`. Route all colors through CSS variables (`--background`, `--foreground`, `--primary`, `--card`, `--border`).
-- **Component base:** shadcn/ui + Radix primitives. Extend `components/ui/*` before creating duplicate files.
-- **Icons:** `lucide-react` for UI actions (or `@phosphor-icons/react` fill/duotone when warmth fits); `simple-icons` for official brand logos. Never mix icon families on one screen.
-- **Images:** Next.js `<Image />` everywhere (`fill` + `sizes` for background images; explicit `width`/`height` or `aspect-*` for content images to keep CLS = 0). Never use raw `<img>` for primary user-facing media.
-- **Forms:** `react-hook-form` + `zod` paired with shadcn `<Form>`, `<FormField>`, `<FormItem>`, `<FormLabel>`, `<FormMessage>`. Always render a visible `<FormLabel>` above every field.
-- **Motion:** Native CSS transitions (`transition-[color,background-color,box-shadow] duration-200`) for hovers and simple reveals. Use `framer-motion` / `motion` only when already installed and genuinely needed for layout/exit orchestration.
-- **Toasts:** `sonner` for nonblocking confirmations. Always pair form validation and critical server failures with inline alerts near the action.
-- **Fonts:** Load via `next/font/google` or `next/font/local` with `display: "swap"` and explicit subsets. Prefer Plus Jakarta Sans, DM Sans, Manrope, Figtree, Outfit, or Instrument Serif over unconsidered Inter defaults.
-- **Animation plugins:** `animate-in`, `fade-in-0`, `zoom-in-95` require `tailwindcss-animate` (Tailwind v3) or `tw-animate-css` (Tailwind v4). Verify `package.json` before using them; fall back to clean CSS transitions if absent.
+- **App framework:** Next.js App Router. Keep a `(marketing)` layout (header + footer) separate from an `(app)` layout (sidebar + mobile bottom bar).
+- **Styling:** Tailwind CSS with `clsx`, `tailwind-merge`, and `cn(...)`. Route color through the semantic variables below.
+- **Tailwind version:** The sheet below is Tailwind v4 (`@import "tailwindcss"`, `@theme inline`). On v3, keep the same `:root` and `.dark` variables and map them in `tailwind.config.js`. Do not paste `bg-linear-to-*` into a v3 project. The samples use arbitrary gradients and `origin-[var(...)]`, which work in both.
+- **Component base:** shadcn/ui + Radix. Extend `components/ui/*` before adding a second button or input.
+- **Radius, once:** Set `--radius: 0.5rem` in the sheet. In `components/ui/button.tsx` and `input.tsx`, use `rounded-lg` (8px). shadcn's default `rounded-md` resolves to 6px with this radius. Do not re-specify a new radius on every screen.
+- **Icons:** `lucide-react`, or `@phosphor-icons/react` when the product wants a warmer set. One family per screen. Brand marks come from `simple-icons` or the official SVG.
+- **Images:** Next.js `<Image />` for content photos and screenshots (`fill` + `sizes`, or explicit width and height). A raw `<img>` is fine for a remote widget or a blob preview the optimizer cannot handle.
+- **Forms:** `react-hook-form` + `zod` with shadcn `<FormLabel>` visible above every field.
+- **Motion:** `transition-[color,background-color,box-shadow,transform]`. Durations come from `motion-and-icons.md`. Do not add `transition-all`.
+- **Toasts:** `sonner` for nonblocking notes. Validation and payment failures stay inline next to the action.
+- **Fonts:** `next/font/google` or `next/font/local`, `display: "swap"`, subset `["latin"]`. Google faces: Plus Jakarta Sans, DM Sans, Manrope, Figtree, Outfit, Instrument Serif, Fraunces, Sora, Geist. Satoshi and Cabinet Grotesk are Fontshare files. Load them with `next/font/local` only when the license is in the repo.
+- **Animation plugins:** `animate-in` needs `tailwindcss-animate` (v3) or `tw-animate-css` (v4). If neither is installed, use a CSS transition.
 
 ---
 
-## Semantic Token Setup Pattern (Light + Dark, OKLCH)
+## Semantic Token Setup (Light + Dark)
 
-Use a 3-tier token flow in `app/globals.css`: primitive brand hues → semantic theme variables → component/utility classes. Tinted OKLCH neutrals ensure uniform perceived brightness and warmth in both light and dark modes without dead `#000000` black or cold `#808080` gray.
+This is the only OKLCH sheet in the skill. `--input` clears 3:1 against the canvas and against white. `--muted-foreground` and `--primary-foreground` clear 4.5:1 as text. `--border` is a quieter card edge. `--success` is dark enough to use as small text on white, and light enough in `.dark` to read on a card.
 
 ```css
-/* app/globals.css (Tailwind v4 + shadcn semantic tokens) */
+/* app/globals.css — Tailwind v4. On v3, keep :root and .dark and map colors in the config. */
 @import "tailwindcss";
 
 :root {
   color-scheme: light;
-
-  /* 1. Primitive brand hues (example: warm sage/forest clinic & client SaaS) */
   --brand-hue: 162;
   --neutral-hue: 75;
 
-  /* 2. Semantic surface & ink tokens (60-30-10 rule) */
-  --background: oklch(0.99 0.004 var(--neutral-hue));        /* 60% warm off-white canvas */
-  --foreground: oklch(0.19 0.015 var(--neutral-hue));        /* Primary near-black ink */
-
-  --card: oklch(1 0 0);                                      /* 30% elevated white card */
+  --background: oklch(0.99 0.004 var(--neutral-hue));
+  --foreground: oklch(0.19 0.015 var(--neutral-hue));
+  --card: oklch(1 0 0);
   --card-foreground: oklch(0.19 0.015 var(--neutral-hue));
-
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.19 0.015 var(--neutral-hue));
-
-  --muted: oklch(0.955 0.007 var(--neutral-hue));            /* Soft tinted band / skeleton */
-  --muted-foreground: oklch(0.47 0.012 var(--neutral-hue));  /* >= 4.5:1 AA on background */
-
-  --border: oklch(0.90 0.008 var(--neutral-hue));
-  --input: oklch(0.88 0.009 var(--neutral-hue));
-  --ring: oklch(0.50 0.13 var(--brand-hue));
-
-  --primary: oklch(0.49 0.13 var(--brand-hue));              /* 10% primary brand accent */
+  --muted: oklch(0.955 0.007 var(--neutral-hue));
+  --muted-foreground: oklch(0.47 0.012 var(--neutral-hue));
+  --border: oklch(0.78 0.012 var(--neutral-hue));
+  --input: oklch(0.64 0.014 var(--neutral-hue));
+  --ring: oklch(0.5 0.13 var(--brand-hue));
+  --primary: oklch(0.49 0.13 var(--brand-hue));
   --primary-foreground: oklch(0.99 0.003 var(--brand-hue));
-
   --secondary: oklch(0.94 0.015 var(--brand-hue));
   --secondary-foreground: oklch(0.26 0.04 var(--brand-hue));
-
-  /* Semantic state tokens */
-  --destructive: oklch(0.55 0.20 25);
+  --accent: oklch(0.95 0.012 var(--brand-hue));
+  --accent-foreground: oklch(0.24 0.03 var(--brand-hue));
+  --destructive: oklch(0.55 0.2 25);
   --destructive-foreground: oklch(0.99 0 0);
-  --success: oklch(0.53 0.15 150);
-  --warning: oklch(0.68 0.16 70);
-
-  /* Radii contract */
-  --radius-control: 0.5rem;   /* 8px  -> rounded-lg */
-  --radius-card: 0.75rem;     /* 12px -> rounded-xl */
-  --radius-media: 1rem;       /* 16px -> rounded-2xl */
+  --success: oklch(0.5 0.14 150);
+  --success-foreground: oklch(0.99 0 0);
+  --warning: oklch(0.72 0.15 75);
+  --warning-foreground: oklch(0.32 0.06 75);
+  --radius: 0.5rem;
 }
 
 .dark,
 [data-theme="dark"] {
   color-scheme: dark;
-
-  /* Never pure #000000; deep tinted obsidian + stepped elevation */
   --background: oklch(0.145 0.01 var(--neutral-hue));
   --foreground: oklch(0.95 0.006 var(--neutral-hue));
-
-  --card: oklch(0.185 0.011 var(--neutral-hue));             /* Elevated lighter surface */
+  --card: oklch(0.185 0.011 var(--neutral-hue));
   --card-foreground: oklch(0.95 0.006 var(--neutral-hue));
-
   --popover: oklch(0.22 0.012 var(--neutral-hue));
   --popover-foreground: oklch(0.95 0.006 var(--neutral-hue));
-
   --muted: oklch(0.23 0.01 var(--neutral-hue));
-  --muted-foreground: oklch(0.71 0.01 var(--neutral-hue));   /* High-readability secondary ink */
-
-  --border: oklch(1 0 0 / 0.11);                             /* Hairline highlight border */
-  --input: oklch(1 0 0 / 0.15);
+  --muted-foreground: oklch(0.71 0.01 var(--neutral-hue));
+  --border: oklch(1 0 0 / 0.18);
+  --input: oklch(1 0 0 / 0.42);
   --ring: oklch(0.66 0.13 var(--brand-hue));
-
-  /* Desaturated & slightly brighter brand accent so it doesn't vibrate on dark slate */
   --primary: oklch(0.64 0.12 var(--brand-hue));
   --primary-foreground: oklch(0.14 0.02 var(--brand-hue));
-
   --secondary: oklch(0.25 0.02 var(--brand-hue));
   --secondary-foreground: oklch(0.92 0.02 var(--brand-hue));
-
-  --destructive: oklch(0.63 0.18 25);
-  --destructive-foreground: oklch(0.99 0 0);
-  --success: oklch(0.66 0.14 150);
-  --warning: oklch(0.75 0.14 75);
+  --accent: oklch(0.27 0.02 var(--brand-hue));
+  --accent-foreground: oklch(0.95 0.01 var(--brand-hue));
+  --destructive: oklch(0.70 0.16 25);
+  --destructive-foreground: oklch(0.14 0.02 25);
+  --success: oklch(0.74 0.13 150);
+  --success-foreground: oklch(0.16 0.03 150);
+  --warning: oklch(0.78 0.14 80);
+  --warning-foreground: oklch(0.22 0.04 75);
 }
 
 @theme inline {
@@ -121,28 +110,56 @@ Use a 3-tier token flow in `app/globals.css`: primitive brand hues → semantic 
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
 }
 
 @layer base {
   body {
     @apply bg-background text-foreground antialiased;
   }
-  /* Prevent sticky header covering anchored headings */
   h1, h2, h3, [id] {
     scroll-margin-top: 5rem;
   }
 }
 ```
 
+If the project already has shadcn sidebar or chart tokens, keep those variables. This sheet adds the missing accent, success, and warning keys. It does not delete tokens the repo already uses.
+
 ---
 
-## Dark Mode Implementation Pattern
+## Dark Mode
 
-### 1. FOUC Prevention & Theme Provider (`app/layout.tsx` + `components/theme-provider.tsx`)
+Use `next-themes` when it is already a dependency (`attribute="class"`, `defaultTheme="system"`, `enableSystem`). Do not add the script below in that case.
 
-Prevent flash of unstyled light mode before React hydrates by applying `.dark` inline in `<head>` (or using `next-themes` with `suppressHydrationWarning` on `<html>`):
+Otherwise store the string `"light"`, `"dark"`, or `"system"`. A missing key means system. The blocking script understands all three, which is also what `next-themes` stores.
+
+```tsx
+// app/layout.tsx — script is the first thing in <head>
+<html lang="en" suppressHydrationWarning>
+  <head>
+    <script
+      dangerouslySetInnerHTML={{
+        __html: `(function(){try{var t=localStorage.getItem('theme');var systemDark=window.matchMedia('(prefers-color-scheme: dark)').matches;var dark=t==='dark'||(t!=='light'&&(t==='system'||!t)&&systemDark);if(dark){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark';}}catch(e){}})();`,
+      }}
+    />
+  </head>
+  <body>
+    <ThemeProvider>{children}</ThemeProvider>
+  </body>
+</html>
+```
 
 ```tsx
 // components/theme-provider.tsx
@@ -160,6 +177,20 @@ interface ThemeContextValue {
 
 const ThemeContext = React.createContext<ThemeContextValue | undefined>(undefined)
 
+function resolveTheme(theme: Theme) {
+  if (theme === "system") {
+    return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"
+  }
+  return theme
+}
+
+function applyTheme(theme: Theme) {
+  const active = resolveTheme(theme)
+  document.documentElement.classList.toggle("dark", active === "dark")
+  document.documentElement.style.colorScheme = active
+  return active
+}
+
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [theme, setThemeState] = React.useState<Theme>("system")
   const [resolvedTheme, setResolvedTheme] = React.useState<"light" | "dark">("light")
@@ -167,18 +198,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   React.useEffect(() => {
     const stored = (localStorage.getItem("theme") as Theme | null) ?? "system"
     setThemeState(stored)
+    setResolvedTheme(applyTheme(stored))
 
     const media = window.matchMedia("(prefers-color-scheme: dark)")
-    const apply = (next: Theme) => {
-      const active = next === "system" ? (media.matches ? "dark" : "light") : next
-      document.documentElement.classList.toggle("dark", active === "dark")
-      document.documentElement.style.colorScheme = active
-      setResolvedTheme(active)
-    }
-
-    apply(stored)
     const onChange = () => {
-      if ((localStorage.getItem("theme") ?? "system") === "system") apply("system")
+      if ((localStorage.getItem("theme") ?? "system") === "system") {
+        setResolvedTheme(applyTheme("system"))
+      }
     }
     media.addEventListener("change", onChange)
     return () => media.removeEventListener("change", onChange)
@@ -186,16 +212,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const setTheme = (next: Theme) => {
     setThemeState(next)
-    if (next === "system") {
-      localStorage.removeItem("theme")
-    } else {
-      localStorage.setItem("theme", next)
-    }
-    const systemDark = window.matchMedia("(prefers-color-scheme: dark)").matches
-    const active = next === "system" ? (systemDark ? "dark" : "light") : next
-    document.documentElement.classList.toggle("dark", active === "dark")
-    document.documentElement.style.colorScheme = active
-    setResolvedTheme(active)
+    localStorage.setItem("theme", next)
+    setResolvedTheme(applyTheme(next))
   }
 
   return (
@@ -212,27 +230,8 @@ export function useTheme() {
 }
 ```
 
-Inline anti-FOUC script in `app/layout.tsx`:
-
 ```tsx
-// app/layout.tsx
-<html lang="en" suppressHydrationWarning>
-  <head>
-    <script
-      dangerouslySetInnerHTML={{
-        __html: `(function(){try{var t=localStorage.getItem('theme');var d=t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(d){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark';}}catch(e){}})();`,
-      }}
-    />
-  </head>
-  <body>
-    <ThemeProvider>{children}</ThemeProvider>
-  </body>
-</html>
-```
-
-### 2. Accessible Theme Toggle (`components/theme-toggle.tsx`)
-
-```tsx
+// components/theme-toggle.tsx
 "use client"
 
 import { Laptop, Moon, Sun } from "lucide-react"
@@ -251,17 +250,9 @@ export function ThemeToggle() {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-11 w-11 rounded-lg"
-          aria-label="Switch color theme"
-        >
-          {resolvedTheme === "dark" ? (
-            <Moon className="h-5 w-5" />
-          ) : (
-            <Sun className="h-5 w-5" />
-          )}
+        <Button variant="ghost" className="h-11 gap-2 rounded-lg px-3">
+          {resolvedTheme === "dark" ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+          <span>Theme</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="rounded-xl">
@@ -280,667 +271,362 @@ export function ThemeToggle() {
 }
 ```
 
-### 3. Dark Mode Media & Elevation Rules
+The theme trigger keeps a visible text label (`"Theme"`) next to the icon so the control is not icon-only. Use `h-11` so the trigger clears 44px.
 
-- **Screenshots:** Wrap product previews in `border border-border rounded-2xl overflow-hidden shadow-lg dark:shadow-black/30` and soften blinding white light-mode screenshots with `dark:brightness-90` or render `<Image className="dark:hidden" ... />` + `<Image className="hidden dark:block" ... />` for true dual-theme captures.
-- **Overlays:** Increase dark overlay strength slightly in dark mode if blending into dark sections (`bg-stone-950/50 dark:bg-stone-950/65`).
-- **Focus rings:** Always pair `focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background` so focus outlines read crisply against dark cards.
+Screenshots on a dark canvas: `dark:brightness-95` or a second `<Image className="hidden dark:block" />` when you have a real dark capture. Focus rings: `focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background`.
 
 ---
 
-## Page and Section Patterns
+## Heroes
 
-### Hero Section — Without Background Image (Centered Proof)
+Padding follows the density map. The samples below are density 3–4 (a marketing hero). The headline uses the display clamp from `design-language.md`. The product proof starts in the first viewport: keep the header short and the screenshot directly under the CTA.
 
-Keep the headline <= 2 lines, subhead < 20 words, primary CTA single-line and outcome-named, and the entire core pitch visible above the fold on desktop.
+Primary buttons are `w-full sm:w-auto` and `sm:whitespace-nowrap`.
+
+### Centered, with the product in view
 
 ```tsx
-<section className="py-20 md:py-28 lg:py-32">
-  <div className="container mx-auto max-w-5xl px-4 text-center">
-    {/* Optional sentence-case category line — never uppercase tracking-widest */}
-    <p className="mb-4 text-sm font-medium text-primary">
-      Built for independent clinics
-    </p>
-
-    <h1 className="mx-auto mb-6 max-w-3xl text-balance text-4xl font-bold tracking-tight text-foreground md:text-5xl lg:text-6xl">
-      Patient scheduling without the phone-tag chaos
+<section className="py-12 md:py-16">
+  <div className="mx-auto max-w-5xl px-4 text-center">
+    <h1 className="mx-auto mb-4 max-w-3xl text-balance text-[clamp(2.25rem,1.5rem+3vw,3.75rem)] font-bold leading-[1.1] tracking-tight text-foreground">
+      {headline}
     </h1>
-
-    <p className="mx-auto mb-8 max-w-xl text-pretty text-lg leading-relaxed text-muted-foreground">
-      Let patients book, reschedule, and confirm visits online while your front desk focuses on people in the room.
+    <p className="mx-auto mb-6 max-w-xl text-pretty text-lg leading-relaxed text-muted-foreground">
+      {subhead}
     </p>
-
-    <div className="mb-4 flex flex-col justify-center gap-3 sm:flex-row">
-      <Button size="lg" className="h-12 rounded-lg px-8 text-base font-medium whitespace-nowrap">
-        Start your 14-day free trial
+    <div className="mb-3 flex flex-col justify-center gap-3 sm:flex-row">
+      <Button size="lg" className="h-12 w-full rounded-lg px-8 text-base font-medium sm:w-auto sm:whitespace-nowrap">
+        {primaryCta}
       </Button>
-      <Button size="lg" variant="outline" className="h-12 rounded-lg px-8 text-base font-medium whitespace-nowrap">
-        Watch a 2-minute walkthrough
+      <Button size="lg" variant="outline" className="h-12 w-full rounded-lg px-8 text-base font-medium sm:w-auto sm:whitespace-nowrap">
+        {secondaryCta}
       </Button>
     </div>
-
-    <p className="text-xs text-muted-foreground">
-      No credit card required · Free setup help · Cancel anytime
-    </p>
-
-    {/* Concentric outer frame: p-2 (8px) + inner rounded-lg (8px) = outer rounded-2xl (16px) */}
-    <div className="mt-14 rounded-2xl border border-border bg-card p-2 shadow-lg dark:shadow-black/30">
+    <p className="text-sm text-muted-foreground">{trustLine}</p>
+    {/* p-2 (8px) + inner rounded-lg (8px) = outer rounded-2xl (16px) */}
+    <div className="mt-8 rounded-2xl border border-border bg-card p-2 shadow-lg">
       <Image
-        src="/clinic-calendar-preview.png"
-        alt="Weekly patient appointment schedule showing open slots and confirmed bookings"
+        src={productShot.src}
+        alt={productShot.alt}
         width={1200}
         height={680}
         priority
         sizes="(max-width: 768px) 100vw, 1024px"
-        className="w-full rounded-lg object-cover dark:brightness-95"
+        className="w-full rounded-lg object-cover object-top dark:brightness-95"
       />
     </div>
   </div>
 </section>
 ```
 
----
+`{subhead}` stays under 20 words. `{trustLine}` is a promise the product actually keeps, such as a real trial length. Omit it when you do not have one. A sentence-case category line above the headline is optional and appears at most once on the page. It is never `uppercase tracking-widest`.
 
-### Hero Section — Split-Screen (Text Left, Grounded Product Right)
+### Split screen
 
-Ideal for Variance `4–6` SaaS apps and B2B client tools where Z-pattern scanning pairs benefit copy on the left with immediate product proof on the right.
+Use this for Variance 4–6. Copy on the left, the product on the right. Same CTA and trust rules as the centered hero. The frame is `rounded-2xl p-2` with an inner `rounded-lg` image.
 
-```tsx
-<section className="py-16 md:py-24 lg:py-28">
-  <div className="container mx-auto grid max-w-6xl grid-cols-1 items-center gap-12 px-4 lg:grid-cols-12">
-    <div className="lg:col-span-6">
-      <h1 className="mb-5 text-balance text-4xl font-bold tracking-tight text-foreground md:text-5xl">
-        Send clear client invoices and get paid in two days
-      </h1>
-      <p className="mb-8 max-w-prose text-pretty text-lg leading-relaxed text-muted-foreground">
-        Create itemized proposals, turn approved work into one-click invoices, and track every payment without accounting spreadsheets.
-      </p>
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row">
-        <Button size="lg" className="h-12 rounded-lg px-7 text-base font-medium whitespace-nowrap">
-          Create your first invoice free
-        </Button>
-        <Button size="lg" variant="ghost" className="h-12 rounded-lg px-6 text-base whitespace-nowrap">
-          Explore sample portal
-        </Button>
-      </div>
-      <p className="text-xs text-muted-foreground">
-        Free for up to 5 active clients · Card and bank transfers included
-      </p>
-    </div>
-
-    <div className="lg:col-span-6">
-      <div className="rounded-2xl border border-border bg-muted/40 p-2 shadow-lg dark:shadow-black/30">
-        <Image
-          src="/invoice-builder-preview.png"
-          alt="Invoice editor with itemized line items and one-click payment button"
-          width={960}
-          height={720}
-          priority
-          sizes="(max-width: 1024px) 100vw, 50vw"
-          className="w-full rounded-lg border border-border/50 object-cover"
-        />
-      </div>
-    </div>
-  </div>
-</section>
-```
-
----
-
-### Hero Section — With Background Image (Editorial Photography)
+### Photography background
 
 ```tsx
-<section className="relative flex min-h-[82vh] items-center overflow-hidden">
-  <Image
-    src="/bakery-counter-hero.jpg"
-    alt=""
-    fill
-    priority
-    sizes="100vw"
-    className="object-cover object-center md:object-right"
-  />
-  {/* Directional gradient protects left-aligned copy while keeping photography vivid on the right */}
-  <div className="absolute inset-0 bg-linear-to-r from-stone-950/85 via-stone-950/60 to-stone-950/25" />
-
-  <div className="container relative z-10 mx-auto max-w-6xl px-4 py-24 text-white">
+<section className="relative flex min-h-[70vh] items-center overflow-hidden">
+  <Image src={heroPhoto.src} alt="" fill priority sizes="100vw" className="object-cover object-center" />
+  <div className="absolute inset-0 bg-[linear-gradient(to_right,rgb(12_10_9/0.88),rgb(12_10_9/0.62),rgb(12_10_9/0.28))]" />
+  <div className="relative z-10 mx-auto w-full max-w-6xl px-4 py-16 text-white">
     <div className="max-w-xl">
-      <h1 className="mb-5 text-balance text-4xl font-bold tracking-tight md:text-5xl lg:text-6xl">
-        Order wholesale bread before 6 PM for sunrise delivery
+      <h1 className="mb-4 text-balance text-[clamp(2.25rem,1.5rem+3vw,3.75rem)] font-bold leading-[1.1] tracking-tight">
+        {headline}
       </h1>
-      <p className="mb-8 text-pretty text-lg leading-relaxed text-white/85">
-        Built for local cafes, hotels, and restaurants that need standing orders without late-night voicemails.
-      </p>
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row">
-        <Button size="lg" className="h-12 rounded-lg bg-white px-8 text-base font-medium text-stone-950 hover:bg-white/90">
-          Set up a wholesale account
-        </Button>
-        <Button size="lg" variant="outline" className="h-12 rounded-lg border-white/40 bg-transparent px-7 text-base text-white hover:bg-white/15">
-          View seasonal menu
-        </Button>
-      </div>
-      <p className="text-xs text-white/75">
-        Delivering across Greater Portland 7 days a week
-      </p>
-    </div>
-  </div>
-</section>
-```
-
----
-
-### Hero Section — Video Background & Tasteful Atmospheric Gradient
-
-- **Video background:** Always supply a `poster` image, `autoPlay muted loop playsInline`, dark contrast overlay, and swap to the static `poster` `<Image>` when `prefers-reduced-motion: reduce` is enabled.
-- **Atmospheric gradient hero (no photography):** Use at most one gentle radial wash behind the hero (`bg-[radial-gradient(ellipse_at_top,var(--color-secondary)_0%,transparent_70%)]`), never neon purple orbs or rotating `conic-gradient` blobs. Wrap any subtle drift keyframe in `@media (prefers-reduced-motion: no-preference)`.
-
----
-
-### Feature Section — Alternating Rhythm (Not Only Identical Icon Cards)
-
-Do not repeat the same 3-column icon grid three times down a page. Pair one crisp 3- or 6-card capability grid with an alternating screenshot spotlight section (text left / product right, then product left / text right):
-
-```tsx
-{/* Alternating product spotlight */}
-<section className="py-16 md:py-24">
-  <div className="container mx-auto max-w-6xl space-y-20 px-4">
-    <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
-      <div className="lg:col-span-5">
-        <h2 className="mb-4 text-balance text-2xl font-bold tracking-tight text-foreground md:text-3xl">
-          Automatic appointment reminders that cut no-shows in half
-        </h2>
-        <p className="text-pretty leading-relaxed text-muted-foreground">
-          Clients receive a polite text 24 hours ahead with a single link to confirm or move their slot — no app download or login needed.
-        </p>
-      </div>
-      <div className="lg:col-span-7">
-        <div className="rounded-2xl border border-border bg-muted/30 p-2 shadow-sm">
-          <Image
-            src="/sms-reminder-flow.png"
-            alt="SMS confirmation thread showing client confirming Tuesday 10 AM visit"
-            width={880}
-            height={540}
-            loading="lazy"
-            sizes="(max-width: 1024px) 100vw, 58vw"
-            className="w-full rounded-lg object-cover"
-          />
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-```
-
----
-
-### Logo Cloud, Social Proof & Contextual Metrics
-
-- **Logo grid:** Grayscale at consistent height (`h-7` to `h-9`), minimum 6 real customer logos (if fewer than 6, show a single clean inline quote or text attribution instead). Hover gently lifts opacity (`opacity-60 hover:opacity-100 transition-opacity duration-200`).
-- **Marquee strip (many logos):** Duplicate tracks for seamless CSS scroll and **always** add `motion-reduce:animate-none motion-reduce:flex-wrap` so reduced-motion users get a clean static grid.
-- **Metrics strip:** Always pair `tabular-nums` numbers with concrete scope and source — never generic `99.9% uptime` badges.
-
-```tsx
-<section className="border-y border-border/60 bg-muted/30 py-12">
-  <div className="container mx-auto max-w-5xl px-4">
-    <p className="mb-8 text-center text-sm text-muted-foreground">
-      Trusted by 420+ family dental and physical therapy clinics across North America
-    </p>
-    <div className="grid grid-cols-2 items-center justify-items-center gap-8 sm:grid-cols-3 md:grid-cols-6">
-      {partnerLogos.map((logo) => (
-        <Image
-          key={logo.name}
-          src={logo.src}
-          alt={logo.name}
-          width={120}
-          height={36}
-          className="h-8 w-auto object-contain opacity-65 grayscale transition-opacity duration-200 hover:opacity-100 dark:invert"
-        />
-      ))}
-    </div>
-  </div>
-</section>
-```
-
----
-
-### Pricing Table (Max 3 Tiers, Von Restorff Isolation)
-
-- Maximum 3 cards. One clearly isolated recommended plan (`border-2 border-primary` + `"Most popular"` pill — **no** scale-up, **no** glow, **no** hover lift).
-- Format all prices with `tabular-nums`, show billing cadence and explicit annual savings, use checkmarks for included items and muted dashes (never red X marks) for omitted ones, and write tier-specific CTA labels.
-
-```tsx
-<section id="pricing" className="py-16 md:py-24">
-  <div className="container mx-auto max-w-5xl px-4">
-    <div className="mb-12 text-center">
-      <h2 className="mb-3 text-balance text-3xl font-bold tracking-tight md:text-4xl">
-        Straightforward pricing as your practice grows
-      </h2>
-      <p className="mx-auto max-w-xl text-pretty text-muted-foreground">
-        Start free for 14 days. Every plan includes unlimited reminders and live phone support.
-      </p>
-      {/* Billing toggle (Monthly / Annual) */}
-      <div className="mt-6 inline-flex items-center gap-1 rounded-lg border border-border bg-muted/50 p-1">
-        <button
-          type="button"
-          onClick={() => setAnnual(false)}
-          className={cn(
-            "min-h-10 rounded-md px-4 text-sm font-medium transition-colors",
-            !annual ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-          )}
-        >
-          Monthly
-        </button>
-        <button
-          type="button"
-          onClick={() => setAnnual(true)}
-          className={cn(
-            "min-h-10 rounded-md px-4 text-sm font-medium transition-colors",
-            annual ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
-          )}
-        >
-          Annual <span className="ml-1 text-xs font-semibold text-primary">Save 20%</span>
-        </button>
-      </div>
-    </div>
-
-    <div className="grid grid-cols-1 items-start gap-6 md:grid-cols-3">
-      {tiers.map((tier) => (
-        <Card
-          key={tier.name}
-          className={cn(
-            "relative flex flex-col rounded-xl p-8 transition-shadow duration-200 hover:shadow-md",
-            tier.recommended ? "border-2 border-primary" : "border border-border"
-          )}
-        >
-          {tier.recommended && (
-            <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-primary px-3 py-0.5 text-xs font-medium text-primary-foreground">
-              Most popular
-            </span>
-          )}
-          <h3 className="text-lg font-semibold text-foreground">{tier.name}</h3>
-          <p className="mt-1 text-sm text-muted-foreground">{tier.summary}</p>
-          <div className="mt-6 flex items-baseline gap-1">
-            <span className="text-4xl font-bold tracking-tight tabular-nums text-foreground">
-              ${annual ? tier.annualPrice : tier.monthlyPrice}
-            </span>
-            <span className="text-sm text-muted-foreground">/month</span>
-          </div>
-          <Button
-            variant={tier.recommended ? "default" : "outline"}
-            className="mt-6 h-11 w-full rounded-lg font-medium"
-          >
-            {tier.ctaLabel}
-          </Button>
-          <ul className="mt-6 space-y-3 border-t border-border pt-6 text-sm">
-            {tier.features.map((feat) => (
-              <li key={feat} className="flex items-start gap-2.5 text-foreground">
-                <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-                <span>{feat}</span>
-              </li>
-            ))}
-          </ul>
-        </Card>
-      ))}
-    </div>
-
-    <p className="mt-8 text-center text-sm text-muted-foreground">
-      All plans include a 14-day free trial · No credit card required · Cancel with one click
-    </p>
-  </div>
-</section>
-```
-
----
-
-### Testimonials and Social Proof
-
-Never invent placeholder names or generic praise. Quote concrete before/after results, show full name + role + company, and link reviews to verified sources when available.
-
-```tsx
-<Card className="flex flex-col justify-between rounded-xl border border-border p-6">
-  <div>
-    <div className="mb-3 flex gap-1" aria-label="Rated 5 out of 5 stars">
-      {[1, 2, 3, 4, 5].map((n) => (
-        <Star key={n} className="h-4 w-4 fill-amber-400 text-amber-400" />
-      ))}
-    </div>
-    <p className="text-pretty leading-relaxed text-foreground">
-      “We cut missed physical therapy appointments from 14 a week down to 2 within our first month, and front-desk calls dropped by half.”
-    </p>
-  </div>
-  <div className="mt-6 flex items-center gap-3 border-t border-border/60 pt-4">
-    <Image
-      src="/customers/elena-morales.jpg"
-      alt="Elena Morales, Practice Manager at Harbor Physical Therapy"
-      width={40}
-      height={40}
-      className="h-10 w-10 rounded-full object-cover"
-    />
-    <div className="min-w-0">
-      <p className="truncate text-sm font-medium text-foreground">Elena Morales</p>
-      <p className="truncate text-xs text-muted-foreground">Practice Manager, Harbor Physical Therapy</p>
-    </div>
-  </div>
-</Card>
-```
-
----
-
-### FAQ Section Pattern
-
-Place directly beneath pricing to answer purchase hesitations before visitors bounce. Use shadcn `Accordion`.
-
-```tsx
-<section id="faq" className="bg-muted/30 py-16 md:py-24">
-  <div className="container mx-auto max-w-3xl px-4">
-    <h2 className="mb-10 text-center text-balance text-3xl font-bold tracking-tight">
-      Common questions before starting
-    </h2>
-    <Accordion type="single" collapsible className="space-y-3">
-      {faqs.map((item, idx) => (
-        <AccordionItem
-          key={item.q}
-          value={`item-${idx}`}
-          className="rounded-xl border border-border bg-card px-6"
-        >
-          <AccordionTrigger className="py-4 text-left text-base font-medium hover:no-underline">
-            {item.q}
-          </AccordionTrigger>
-          <AccordionContent className="pb-4 text-pretty text-sm leading-relaxed text-muted-foreground">
-            {item.a}
-          </AccordionContent>
-        </AccordionItem>
-      ))}
-    </Accordion>
-  </div>
-</section>
-```
-
----
-
-### CTA Band / Final Conversion Section
-
-One high-contrast brand band near the end of marketing pages, reinforced by trust micro-copy.
-
-```tsx
-<section className="py-16 md:py-24">
-  <div className="container mx-auto max-w-5xl px-4">
-    <div className="rounded-2xl bg-primary px-8 py-14 text-center text-primary-foreground md:px-14 md:py-20">
-      <h2 className="mx-auto mb-4 max-w-2xl text-balance text-3xl font-bold tracking-tight md:text-4xl">
-        Give your clients a smoother booking experience this week
-      </h2>
-      <p className="mx-auto mb-8 max-w-xl text-pretty text-base text-primary-foreground/85">
-        Import your existing schedule in 10 minutes with free guided onboarding from our team.
-      </p>
-      <div className="flex flex-col justify-center gap-3 sm:flex-row">
-        <Button
-          size="lg"
-          className="h-12 rounded-lg bg-white px-8 text-base font-medium text-stone-950 hover:bg-white/90"
-        >
-          Start your 14-day free trial
-        </Button>
-        <Button
-          size="lg"
-          variant="outline"
-          className="h-12 rounded-lg border-primary-foreground/35 bg-transparent px-7 text-base text-primary-foreground hover:bg-primary-foreground/10"
-        >
-          Talk with our team
-        </Button>
-      </div>
-      <p className="mt-4 text-xs text-primary-foreground/80">
-        No credit card required · Cancel anytime · HIPAA-ready plans available
-      </p>
-    </div>
-  </div>
-</section>
-```
-
----
-
-### Auth Surface (Split-Screen With Visible Labels & Recovery)
-
-Keep forms minimal (email + password for sign-in; move extra onboarding questions post-signup). Always render visible `<Label htmlFor="...">`, clear plain-language inline validation, and forgot-password recovery.
-
-```tsx
-<div className="grid min-h-screen grid-cols-1 lg:grid-cols-2">
-  <div className="relative hidden bg-stone-900 lg:flex">
-    <Image src="/auth-studio.jpg" alt="" fill sizes="50vw" className="object-cover" />
-    <div className="absolute inset-0 bg-stone-950/55" />
-    <div className="relative z-10 flex flex-col justify-between p-12 text-white">
-      <BrandLogo className="text-white" />
-      <blockquote className="max-w-md text-pretty text-base leading-relaxed text-white/90">
-        “Our front desk saves at least eight hours every week since moving client check-ins here.”
-        <footer className="mt-3 text-sm text-white/70">Dr. David Kim · Oakridge Dental</footer>
-      </blockquote>
-    </div>
-  </div>
-
-  <div className="flex items-center justify-center bg-background p-6 sm:p-10">
-    <div className="w-full max-w-sm">
-      <div className="mb-8">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">Welcome back</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Sign in to manage your clinic schedule</p>
-      </div>
-
-      {/* Form uses react-hook-form + zod + FormLabel */}
-      <form className="space-y-4">
-        <div className="space-y-1.5">
-          <Label htmlFor="email">Work email</Label>
-          <Input id="email" type="email" autoComplete="email" className="h-11 rounded-lg text-base md:text-sm" />
-        </div>
-        <div className="space-y-1.5">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="password">Password</Label>
-            <Link href="/forgot-password" className="text-xs font-medium text-primary hover:underline">
-              Forgot password?
-            </Link>
-          </div>
-          <Input id="password" type="password" autoComplete="current-password" className="h-11 rounded-lg text-base md:text-sm" />
-        </div>
-        <Button type="submit" className="h-11 w-full rounded-lg font-medium">
-          Sign in to your clinic
-        </Button>
-      </form>
-    </div>
-  </div>
-</div>
-```
-
----
-
-### Onboarding Flow (One Decision Per Step)
-
-- Display clear step progress (`Step 2 of 4`) + smooth progress bar (`transition-all duration-500 ease-out`).
-- Always provide **Back**, clear **Skip for now** on optional steps, and an arrival completion screen summarizing what was configured.
-
-```tsx
-<div className="flex min-h-screen flex-col bg-background">
-  <header className="border-b border-border px-6 py-4">
-    <div className="mx-auto flex max-w-xl items-center justify-between">
-      <BrandLogo />
-      <span className="text-sm font-medium tabular-nums text-muted-foreground">
-        Step {step} of {total}
-      </span>
-    </div>
-    <Progress value={(step / total) * 100} className="mx-auto mt-3 h-1.5 max-w-xl" />
-  </header>
-
-  <main className="flex flex-1 items-center justify-center p-6 sm:p-8">
-    <div className="w-full max-w-md">
-      <h1 className="mb-2 text-2xl font-bold tracking-tight text-foreground">{currentStep.title}</h1>
-      <p className="mb-8 text-pretty text-sm leading-relaxed text-muted-foreground">
-        {currentStep.description}
-      </p>
-      {/* Single decision form or option cards */}
-    </div>
-  </main>
-
-  <footer className="border-t border-border bg-card px-6 py-4">
-    <div className="mx-auto flex max-w-xl items-center justify-between gap-3">
-      <Button variant="ghost" onClick={goBack} disabled={step === 1} className="min-h-11">
-        Back
+      <p className="mb-6 text-pretty text-lg leading-relaxed">{subhead}</p>
+      <Button size="lg" className="h-12 w-full rounded-lg bg-white px-8 text-base font-medium text-stone-950 hover:bg-white/90 sm:w-auto sm:whitespace-nowrap">
+        {primaryCta}
       </Button>
-      <div className="flex items-center gap-2">
-        {currentStep.optional && (
-          <Button variant="ghost" onClick={skipStep} className="min-h-11 text-muted-foreground">
-            Skip for now
-          </Button>
-        )}
-        <Button onClick={goNext} className="min-h-11 rounded-lg px-6">
-          {step === total ? "Open your workspace" : "Save and continue"}
-        </Button>
+      <p className="mt-3 text-sm">{trustLine}</p>
+    </div>
+  </div>
+</section>
+```
+
+`min-h-[70vh]` leaves room for the headline and the CTA on a laptop. Solid white type sits on the dark side of the scrim. Check the 375px crop. A video background needs a `poster`, `muted`, `playsInline`, and a static poster when `usePrefersReducedMotion()` is true.
+
+One atmospheric wash is enough when there is no photo: a single radial tint using `--secondary`, with no blurred orbs.
+
+---
+
+## Feature Section
+
+Do not stack three identical icon grids. Pair one short capability list with an alternating screenshot (text, then product, then the reverse).
+
+```tsx
+<section className="py-16 md:py-24">
+  <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 lg:grid-cols-12">
+    <div className="lg:col-span-5">
+      <h2 className="mb-4 text-balance text-[clamp(1.5rem,1.25rem+1vw,2rem)] font-bold leading-tight tracking-tight text-foreground">
+        {featureTitle}
+      </h2>
+      <p className="text-pretty leading-relaxed text-muted-foreground">{featureBody}</p>
+    </div>
+    <div className="lg:col-span-7">
+      <div className="rounded-2xl border border-border bg-muted/30 p-2 shadow-sm">
+        <Image
+          src={featureShot.src}
+          alt={featureShot.alt}
+          width={880}
+          height={540}
+          sizes="(max-width: 1024px) 100vw, 58vw"
+          className="w-full rounded-lg object-cover"
+        />
       </div>
     </div>
-  </footer>
+  </div>
+</section>
+```
+
+`{featureTitle}` describes the behavior. It does not claim a measured improvement unless you have the measurement.
+
+---
+
+## Logo Row and Metrics
+
+Render a logo row only when you have at least six real customer marks. Otherwise skip it. Logos are grayscale, `h-8`, `opacity-70`. Do not `dark:invert` a logo that is already light.
+
+A metric is `{value}` plus `{scope}` from a source you can name (`"{value} {metricLabel}"`). Omit the strip when the number is a guess.
+
+---
+
+## Pricing
+
+Usually three cards. One recommended tier gets `border-2 border-primary` and a `"Most popular"` badge. No scale, no glow, no hover lift. Shadow on hover is `hover:shadow-md` and `transition-shadow`.
+
+Show the amount that will be charged. `monthlyWhenBilledAnnually` is the per-month equivalent. `annualTotal` is the invoice amount. Both are required when the annual toggle is on.
+
+```tsx
+<div className="mt-6">
+  <div className="flex items-baseline gap-1">
+    <span className="text-4xl font-bold tracking-tight text-foreground tabular-nums">
+      ${annual ? tier.monthlyWhenBilledAnnually : tier.monthlyPrice}
+    </span>
+    <span className="text-sm text-muted-foreground">/month</span>
+  </div>
+  <p className="mt-1 text-sm text-muted-foreground tabular-nums">
+    {annual ? `Billed annually at $${tier.annualTotal}` : "Billed monthly"}
+  </p>
+</div>
+<ul className="mt-6 space-y-3 border-t border-border pt-6 text-sm">
+  {tier.features.map((feature) => (
+    <li
+      key={feature.label}
+      className={feature.included ? "flex items-start gap-2.5 text-foreground" : "flex items-start gap-2.5 text-muted-foreground"}
+    >
+      {feature.included ? (
+        <Check className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+      ) : (
+        <Minus className="mt-0.5 h-4 w-4 shrink-0" />
+      )}
+      <span>{feature.label}</span>
+    </li>
+  ))}
+</ul>
+```
+
+Each tier has its own CTA label (`tier.ctaLabel`). The recommended tier uses the default button. The others use `variant="outline"`. A trust line under the grid is a promise you can keep. A compliance phrase (`HIPAA`, `SOC 2`, `GDPR`) appears only when the product has that status.
+
+---
+
+## Testimonials
+
+Omit the section until you have a real quote, a full name, and a role. The structure is a card, an optional rating with an accessible name (`Rated {score} out of 5`), the quote, and the attribution. Star icons use `fill-warning text-warning` and do not replace the text rating.
+
+```tsx
+<figure className="flex flex-col justify-between rounded-xl border border-border bg-card p-6">
+  <blockquote className="text-pretty leading-relaxed text-foreground">{customerQuote}</blockquote>
+  <figcaption className="mt-6 flex items-center gap-3 border-t border-border pt-4">
+    <Image src={customerPhoto.src} alt="" width={40} height={40} className="h-10 w-10 rounded-full object-cover" />
+    <div className="min-w-0">
+      <p className="truncate text-sm font-medium text-foreground">{customerName}</p>
+      <p className="truncate text-sm text-muted-foreground">{customerRole}</p>
+    </div>
+  </figcaption>
+</figure>
+```
+
+---
+
+## FAQ
+
+Place it under pricing. shadcn's `AccordionItem` ships with `border-b`. Pass `border-b-0` so `cn()` clears that rule and the card border draws all four sides.
+
+```tsx
+<Accordion type="single" collapsible className="space-y-3">
+  {faqs.map((item) => (
+    <AccordionItem
+      key={item.question}
+      value={item.question}
+      className="rounded-xl border border-border bg-card px-6 border-b-0"
+    >
+      <AccordionTrigger className="py-4 text-left text-base font-medium hover:no-underline">
+        {item.question}
+      </AccordionTrigger>
+      <AccordionContent className="pb-4 text-pretty text-sm leading-relaxed text-muted-foreground">
+        {item.answer}
+      </AccordionContent>
+    </AccordionItem>
+  ))}
+</Accordion>
+```
+
+---
+
+## Closing CTA
+
+One brand band. Text on the band is solid `text-primary-foreground` (the token already clears 4.5:1). Do not use `/80` or `/85`.
+
+```tsx
+<section className="py-16 md:py-24">
+  <div className="mx-auto max-w-5xl px-4">
+    <div className="rounded-2xl bg-primary px-8 py-14 text-center text-primary-foreground md:px-14 md:py-16">
+      <h2 className="mx-auto mb-4 max-w-2xl text-balance text-[clamp(1.5rem,1.25rem+1vw,2.25rem)] font-bold leading-tight tracking-tight">
+        {closingHeadline}
+      </h2>
+      <p className="mx-auto mb-8 max-w-xl text-pretty text-base">{closingBody}</p>
+      <Button size="lg" className="h-12 w-full rounded-lg bg-background px-8 text-base font-medium text-foreground hover:bg-background/90 sm:w-auto sm:whitespace-nowrap">
+        {primaryCta}
+      </Button>
+      <p className="mt-4 text-sm">{trustLine}</p>
+    </div>
+  </div>
+</section>
+```
+
+Use the same `{primaryCta}` string as the hero.
+
+---
+
+## Auth
+
+Email and password on sign-in. Extra questions wait until after signup. The "Forgot password?" control is at least 44px tall. The quote is a real customer or it is omitted.
+
+```tsx
+<div className="space-y-1.5">
+  <div className="flex items-center justify-between gap-3">
+    <Label htmlFor="password">Password</Label>
+    <Link href="/forgot-password" className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline">
+      Forgot password?
+    </Link>
+  </div>
+  <Input id="password" type="password" autoComplete="current-password" className="h-11 rounded-lg text-base md:text-sm" />
+</div>
+<Button type="submit" className="h-11 w-full rounded-lg font-medium">
+  {signInLabel}
+</Button>
+```
+
+`{signInLabel}` names the destination (`"Sign in to {productName}"`). Field errors render under the input in `text-sm text-destructive`.
+
+---
+
+## Onboarding
+
+One decision per step. Show `Step {step} of {total}` with `tabular-nums` and a GPU-composited progress track. Back is always available. Optional steps offer "Skip for now". The last screen summarizes what was saved and has one CTA into the product.
+
+```tsx
+<div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+  <div
+    className="h-full w-full origin-left bg-primary transition-transform duration-[480ms] ease-out"
+    style={{ transform: `scaleX(${step / total})` }}
+  />
 </div>
 ```
 
 ---
 
-### Dashboard Shell for Non-Technical Users
+## Dashboard
 
-- **Sidebar:** 5–7 top-level routes in plain human words (`Appointments`, `Clients`, `Invoices`, `Messages`), collapsible secondary group (`Billing`, `Settings`, `Help`), clear active route indicator. Always `min-w-0` on main flex child so long tables truncate cleanly instead of overflowing.
-- **Top bar:** Clean page title, debounced search input, notification bell, user menu + Theme toggle.
-- **KPI cards:** Always include context (`Revenue this month` + `+8% from last month`), formatted with `tabular-nums`.
-- **Charts:** Always include a plain-language caption summarizing what the chart shows and helpful hover tooltips.
-- **Mobile bottom tab bar:** Anchor the 4 primary routes along the bottom edge with `pb-[env(safe-area-inset-bottom)]` and `min-h-11` targets so mobile users never hunt inside a hamburger menu for daily actions.
-- **Data tables:** Sortable column headers, search/filter bar, pagination, and responsive **card-list view on mobile (`md:hidden` cards, `hidden md:block` table)** so there is never page-level horizontal scroll.
+Sidebar labels are everyday words. The secondary group (Billing, Settings, Help) sits at the bottom. Mobile daily routes use a bottom tab bar with `pb-[env(safe-area-inset-bottom)]` and `min-h-11` targets.
+
+A metric card names the period and the comparison. Values are slots.
 
 ```tsx
-{/* Metric card with context + tabular-nums */}
 <Card className="rounded-xl border border-border p-6">
-  <div className="flex items-center justify-between pb-2">
-    <span className="text-sm font-medium text-muted-foreground">Collected this month</span>
-    <TrendingUp className="h-4 w-4 text-muted-foreground" />
-  </div>
-  <div className="text-3xl font-bold tracking-tight tabular-nums text-foreground">$12,340</div>
-  <p className="mt-1 text-xs text-muted-foreground">
-    <span className="font-medium text-emerald-600 dark:text-emerald-400">+8%</span> compared to last month
+  <p className="text-sm font-medium text-muted-foreground">{metricLabel}</p>
+  <p className="mt-2 text-3xl font-bold tracking-tight text-foreground tabular-nums">{metricValue}</p>
+  <p className="mt-1 text-sm text-muted-foreground">
+    <span className="font-medium text-success">{metricDelta}</span> {metricComparison}
   </p>
 </Card>
-
-{/* Mobile-first bottom tab bar for core routes */}
-<nav
-  aria-label="Primary mobile navigation"
-  className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-card/95 backdrop-blur-sm pb-[env(safe-area-inset-bottom)] md:hidden"
->
-  <ul className="grid grid-cols-4">
-    {mobileTabs.map((tab) => (
-      <li key={tab.href}>
-        <Link
-          href={tab.href}
-          className={cn(
-            "flex min-h-14 flex-col items-center justify-center gap-1 text-xs font-medium transition-colors",
-            tab.active ? "text-primary" : "text-muted-foreground hover:text-foreground"
-          )}
-        >
-          <tab.Icon className="h-5 w-5" />
-          <span>{tab.label}</span>
-        </Link>
-      </li>
-    ))}
-  </ul>
-</nav>
 ```
+
+Charts get a plain-language caption. Tables become stacked cards below `md`. The main column is `min-w-0` so wide tables do not force page scroll.
 
 ---
 
-### Settings Page Pattern (Grouped Sections + Safe Destructive Zone)
+## Settings and Destructive Confirmation
 
-- Group fields into calm, independent cards (`Profile details`, `Appointment notifications`, `Appearance`).
-- Show inline `"Saved"` feedback directly next to the Submit button so the user sees immediate reassurance without hunting for a toast.
-- Isolate destructive actions inside a dedicated `"Close account"` card behind an explicit `AlertDialog` requiring typed confirmation.
+Group fields into separate cards with headings. Save confirmation sits next to the Save button.
+
+Deleting a workspace asks the person to type the workspace name. Cancel is focused when the dialog opens.
 
 ```tsx
-<div className="mx-auto max-w-2xl space-y-8">
-  <Card className="rounded-xl border border-border p-6 sm:p-8">
-    <h2 className="text-lg font-semibold text-foreground">Clinic profile</h2>
-    <p className="mt-1 text-sm text-muted-foreground">
-      Shown on client reminders, booking links, and paid receipts.
-    </p>
-    <form className="mt-6 space-y-4">
-      <div className="space-y-1.5">
-        <Label htmlFor="clinic-name">Clinic display name</Label>
-        <Input id="clinic-name" defaultValue="Harbor Physical Therapy" className="h-11 rounded-lg" />
-      </div>
-      <div className="flex items-center gap-3 pt-2">
-        <Button type="submit" className="min-h-11 rounded-lg px-5">Save changes</Button>
-        {saved && (
-          <span className="inline-flex items-center gap-1.5 text-sm font-medium text-emerald-600 dark:text-emerald-400">
-            <CheckCircle className="h-4 w-4" /> Changes saved
-          </span>
-        )}
-      </div>
-    </form>
-  </Card>
+const cancelRef = React.useRef<HTMLButtonElement>(null)
+const [confirmation, setConfirmation] = React.useState("")
+const canDelete = confirmation === workspaceName
 
-  <Card className="rounded-xl border border-destructive/40 bg-destructive/5 p-6 sm:p-8">
-    <h2 className="text-lg font-semibold text-destructive">Delete clinic workspace</h2>
-    <p className="mt-1 text-sm text-muted-foreground">
-      Permanently deletes your schedule, client records, and billing history. This action cannot be undone.
-    </p>
-    <AlertDialog>
-      <AlertDialogTrigger asChild>
-        <Button variant="destructive" className="mt-4 min-h-11 rounded-lg">
-          Delete workspace
-        </Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent className="rounded-xl">
-        <AlertDialogHeader>
-          <AlertDialogTitle>Delete Harbor Physical Therapy?</AlertDialogTitle>
-          <AlertDialogDescription>
-            All 420 client profiles and upcoming appointments will be permanently removed.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel className="min-h-11">Cancel</AlertDialogCancel>
-          <AlertDialogAction className="min-h-11 bg-destructive text-destructive-foreground hover:bg-destructive/90">
-            Delete workspace permanently
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  </Card>
-</div>
+<AlertDialog>
+  <AlertDialogTrigger asChild>
+    <Button variant="destructive" className="min-h-11 rounded-lg">Delete workspace</Button>
+  </AlertDialogTrigger>
+  <AlertDialogContent
+    className="rounded-xl"
+    onOpenAutoFocus={(event) => {
+      event.preventDefault()
+      cancelRef.current?.focus()
+    }}
+  >
+    <AlertDialogHeader>
+      <AlertDialogTitle>Delete {workspaceName}?</AlertDialogTitle>
+      <AlertDialogDescription>
+        This permanently removes the workspace and everything stored in it.
+      </AlertDialogDescription>
+    </AlertDialogHeader>
+    <div className="space-y-1.5">
+      <Label htmlFor="confirm-delete">Type {workspaceName} to confirm</Label>
+      <Input id="confirm-delete" value={confirmation} onChange={(event) => setConfirmation(event.target.value)} className="h-11 rounded-lg text-base md:text-sm" />
+    </div>
+    <AlertDialogFooter>
+      <AlertDialogCancel ref={cancelRef} className="min-h-11">Cancel</AlertDialogCancel>
+      <AlertDialogAction
+        disabled={!canDelete}
+        className="min-h-11 bg-destructive text-destructive-foreground hover:bg-destructive/90"
+      >
+        Delete workspace permanently
+      </AlertDialogAction>
+    </AlertDialogFooter>
+  </AlertDialogContent>
+</AlertDialog>
 ```
 
 ---
 
-### Notification, Alert & Footer Patterns
+## Notices and Footer
 
-- **Inline Callouts (`Alert`):** Reserve for inline form-level errors, billing warnings, or onboarding tips. Pair an appropriate icon + calm plain-English explanation + next step — never use color alone.
-- **Toasts (`sonner`):** Mount `<Toaster position="bottom-right" richColors closeButton />` inside the root layout. Never use toasts alone for payment confirmation or form validation errors.
-- **Footer:** Multi-column layout (`Product`, `Resources`, `Company`, `Legal`), clear newsletter signup with a visible `<Label htmlFor="newsletter-email">` and inline confirmation, social links using `simple-icons` or accessible labels, cleanly stacked on mobile.
-
----
-
-## Visual Patterns That Work
-
-- **Alternating section surfaces:** `bg-background` → `bg-muted/35` → `bg-background` → `bg-primary` (final CTA band).
-- **Split-screen auth:** Real environment photo + authentic customer quote alongside a quiet, focused sign-in card.
-- **Feature + screenshot alternation:** Text left / screenshot right, followed by screenshot left / text right.
-- **Sticky mobile bottom CTA on marketing pages:** Keeps the main conversion action one thumb-tap away on long mobile scrolls.
+- **Inline alert:** form-level errors, billing warnings, and recovery steps. Include an icon and a sentence. Color is not the only signal.
+- **Toast:** one short sentence. Do not use a toast as the only confirmation of payment or the only form error.
+- **Footer:** Product, Resources, Company, Legal. The newsletter field has a visible label. Social links have accessible names.
 
 ---
 
-## Source-Mining Checklist
+## Before You Edit an Existing Repo
 
-Before editing any existing client repository, inspect:
-
-1. `package.json` — Next.js version, Tailwind v3 vs v4, `tailwindcss-animate` vs `tw-animate-css`, form/icon/toast packages.
-2. `app/layout.tsx` and `app/globals.css` — font setup (`next/font`), CSS variable token system, dark mode strategy.
-3. `components/ui/*` — existing radius, shadow, button, card, and input contracts.
-4. `app/page.tsx`, `app/(auth)/`, `app/(dashboard)/` — current page structure, labels, empty/loading/error states.
-5. `public/` — authentic product screenshots or brand assets already available.
-
----
+1. `package.json` — Next.js version, Tailwind v3 or v4, animation plugin, form, icon, and toast packages.
+2. `app/globals.css` and `app/layout.tsx` — fonts, tokens, and whether `next-themes` is already mounted.
+3. `components/ui/*` — radius, button, card, and input classes. Change those once instead of overriding them on every call.
+4. The route you are editing — labels, empty, loading, and error states.
+5. `public/` — real screenshots and logos. Skip any sample that needs an asset you do not have.
 
 ## Quality Bar
 
-Every completed pass must verify:
-
-- [ ] 3-tier semantic tokens used throughout — no raw hex values or mismatched dark-mode colors
-- [ ] Visible `<label>` above every form control — zero placeholder-only fields
-- [ ] Single-line, Verb + Noun CTAs with consistent action intent and nearby trust copy
-- [ ] Loading skeletons, encouraging empty states, plain-language error states, and near-action success feedback
-- [ ] Concentric border radii and optical alignment respected across cards and media frames
-- [ ] Responsive verification from 320px to 1440px (no horizontal overflow, 44×44px touch targets) and light/dark contrast checked via browser inspection
+- [ ] Tokens come from the sheet in this file, including accent, success, and warning
+- [ ] Control borders use `--input` (3:1). Text on a brand fill is solid `text-primary-foreground`
+- [ ] Every `{placeholder}` is a real fact, or the block was removed
+- [ ] Every input has a visible label. Primary CTAs share one label and fit a 320px screen
+- [ ] FAQ items clear the default `border-b`. Destructive confirm requires the typed name and focuses Cancel
+- [ ] Checked from 320px to 1440px, in light and dark when dark mode exists

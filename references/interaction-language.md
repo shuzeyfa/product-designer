@@ -4,17 +4,34 @@ Use this reference before changing how a client-facing or consumer-facing UI beh
 
 ---
 
+## Where the Limits Apply
+
+Marketing pages and app screens follow different choice limits. Visual styling of those choices lives in `references/design-language.md`.
+
+**Marketing pages**
+
+- One dominant primary action per viewport. Secondary actions stay outline or ghost.
+- 4–6 familiar nouns in the header, plus Sign in and one CTA button. This is a scan limit for a marketing bar. It is not a claim about working memory.
+- A pricing grid is usually 3 tiers. Use more only when the product really sells more, and keep one tier visually isolated.
+- A repeated icon-card grid is 3 or 6 cards, and it is not the only layout on the page.
+
+**App screens**
+
+- One primary action per form or dialog. A dashboard may contain many legitimate actions. Group them. Do not delete them to force a single button.
+- Sidebar primary routes stay short and plainly named. Billing, Settings, and Help sit in a secondary group and do not count against that short list.
+- Settings, intake, and account forms may have more than 5 fields when each group has a heading. Step a flow when it is first-run setup.
+
 ## Core Interaction Principles
 
-- **The next action must always be obvious (Hick's Law).** Decision time climbs with choice count. Present one dominant primary action per viewport; demote secondary paths visually.
-- **Make critical targets effortless to hit (Fitts's Law).** Primary CTAs should be large, high-contrast, and anchored where reading finishes or where mobile thumbs naturally rest.
-- **Tell the user what will happen before they click.** Name both action and outcome (`"Start 14-day free trial"` beats `"Submit"` or `"Get started"`).
-- **Never blame the user.** Errors, empty screens, and waiting states must read like a calm assistant guiding next steps — never system jargon.
-- **Confirm before anything irreversible.** Deleting records, canceling plans, or revoking access must require a calm, explicit second step.
-- **Confirm right beside the action.** Inline `"Changes saved"` feedback next to a Save button reassures far better than a silent change or distant corner banner.
-- **Keep layouts stable during loading (CLS = 0).** Reserve button width during spinners and preserve navigation shell geometry while data fetches.
-- **Mobile is a primary surface, not a shrunk desktop.** One-column forms, thumb-reachable navigation, and bottom drawers replace squished desktop dialogs.
-- **Polished interfaces feel easier to use (Aesthetic-Usability Effect).** Consistent hover, focus, and alignment details quietly earn trust when users try something unfamiliar.
+- **The next action is obvious.** On a marketing viewport, one primary action. On an app screen, one primary action inside the form or dialog the person is in.
+- **Critical targets are easy to hit.** Primary CTAs are large, high-contrast, and sit where reading finishes or where a thumb rests.
+- **The label says what will happen.** Prefer a verb plus an object (`"Start free trial"`, `"Send invoice"`). `"Submit"`, `"Proceed"`, `"Click here"`, and `"Let's go!"` are not button labels. `"Get started"` is allowed when it is the only label for that action and the headline already states the outcome.
+- **One action, one label.** Use the same words everywhere that action appears. Do not mix `"Get started"`, `"Try free"`, and `"Create account"` for one destination.
+- **Errors never blame the user.** Empty screens and waiting states read like a calm assistant.
+- **Irreversible actions get an explicit second step.** Name the object that will disappear. The confirm control asks them to type the workspace or record name. Cancel takes initial focus.
+- **Confirmation sits beside the action.** Inline `"Changes saved"` next to Save.
+- **Layout stays still while loading.** Reserve button width during spinners.
+- **Mobile is its own layout.** One column, thumb-reachable navigation, bottom drawers. From `sm` up, a primary label stays on one line (`sm:whitespace-nowrap`). Below that, the button is `w-full` so a long label is not clipped.
 
 ---
 
@@ -24,7 +41,7 @@ Navigation communicates **where I am** and **where I can go** without forcing no
 
 ### Marketing Navigation
 
-- **Keep links to 4–6 nouns (Miller's Law):** `"Features"`, `"Pricing"`, `"Customers"`, `"About"`, `"Sign in"`, plus one primary CTA button. Never cram 10+ top-level links into a bar.
+- **Keep the header to 4–6 nouns** (`"Features"`, `"Pricing"`, `"Customers"`, `"About"`), plus `"Sign in"` and one primary CTA button. Do not put 10 top-level links in the bar.
 - **Desktop visibility:** Never hide `"Sign in"` and the primary CTA inside a hamburger menu on desktop viewports.
 - **Active route marker:** Combine color with font weight, underline, or subtle pill background so color-vision-deficient users still see where they are.
 - **Sticky scroll behavior:** Anchor the marketing header cleanly (`sticky top-0 z-40`), tightening vertical padding gently on scroll (`py-3` vs `py-5`) so the primary CTA remains reachable without blocking content.
@@ -32,7 +49,7 @@ Navigation communicates **where I am** and **where I can go** without forcing no
 
 ### App Navigation (Client Workspace Shell)
 
-- **Left sidebar (5–7 items max):** Use plain everyday words clients themselves speak (`"Appointments"`, `"Clients"`, `"Invoices"`, `"Team"` — never `"Entities"`, `"Orchestrator"`, `"Telemetry"`).
+- **Left sidebar:** 5–7 daily routes in the words clients use (`"Appointments"`, `"Clients"`, `"Invoices"`, `"Team"`). Avoid `"Entities"`, `"Orchestrator"`, and `"Telemetry"`. Extra routes go in the secondary group below, not into a longer primary list.
 - **Separate secondary utilities:** Place `"Billing"`, `"Settings"`, `"Help & Support"`, and the user profile menu at the bottom of the sidebar.
 - **Mobile bottom tab bar:** Anchor the 4–5 highest-frequency workflows along the bottom edge with safe-area padding (`pb-[env(safe-area-inset-bottom)]`), keeping secondary items in a clean drawer. Never bury core daily routes inside a top-left hamburger icon.
 - **Breadcrumbs & URL state:** Render compact muted breadcrumbs (`text-xs text-muted-foreground`) for nested pages, and sync active tabs, search queries, and filters into URL parameters (`?status=unpaid&page=2`) so users can bookmark, refresh, or share links seamlessly.
@@ -47,11 +64,11 @@ Design landing pages and product upgrade paths to remove friction at the exact m
 - **1:1 attention ratio on campaign landing pages:** Strip extraneous navigation links and competing outbound paths when sending paid traffic or campaign visitors to convert.
 - **Above-the-fold 3-second test:** Before scrolling, a cold visitor must immediately see: (1) what this product does, (2) who it is built for, (3) what outcome they get next, and (4) one clickable primary CTA.
 - **F-Pattern and Z-Pattern anchoring:** Users scan horizontally across the top, drop down the left edge, and scan across key headings. Place value propositions top-left or crisp center; never bury core copy in the bottom-right corner.
-- **Consistent CTA intent (no duplicate conflicting labels):** Never label three signup buttons `"Get started"`, `"Try free"`, and `"Create account"` on the same page. Pick one clear label (`"Start your 14-day free trial"`) and repeat it consistently.
+- **One label per action:** Repeat the label chosen in the CTA rules above. A rating line uses a real score you can source (`{rating} / 5 from {reviewCount} {customers}`). Omit the line when you do not have the number.
 - **Sticky conversion CTA on long pages:** On long marketing or pricing scrolls, reveal a compact sticky CTA bar or keep the header CTA pinned so the user never scrolls back up to act.
-- **Proximity trust signals:** Never isolate logos, testimonials, review ratings (`4.9 / 5 from 340 clinics`), or security reassurance only in the footer. Place lightweight proof directly beneath hero CTAs, beside pricing columns, and next to card-entry fields.
+- **Proximity trust signals:** Never isolate logos, testimonials, customer ratings, or security reassurance only in the footer. Place lightweight proof directly beneath hero CTAs, beside pricing columns, and next to card-entry fields.
 - **Contextual soft paywalls:** Rather than hiding free-tier limits behind opaque error popups, show a helpful upgrade preview at the moment a user naturally clicks an advanced capability — explaining exactly what upgrading unlocks.
-- **Loss aversion without fake scarcity:** Calmly highlight the risk of inaction (*"Stop losing 5+ hours a week chasing manual reminders"* or *"Your trial data stays saved until Friday"*). Never fake countdown timers or bogus `"Only 2 spots left"` banners.
+- **Name a real cost of waiting.** Use a fact from this product (`"Your trial data stays saved until {trialEndDate}"`). Do not invent a countdown, a spot limit, or a precise hours-saved number.
 
 ---
 
@@ -59,7 +76,7 @@ Design landing pages and product upgrade paths to remove friction at the exact m
 
 ### CTA Hierarchy (Von Restorff Isolation)
 
-- **One solid primary CTA per viewport:** Full brand accent saturation, largest hit area (`h-11` to `h-14`), and guaranteed **single-line label** (`whitespace-nowrap` with concise phrasing so text never wraps onto 2–3 lines).
+- **One solid primary CTA on a marketing viewport, and one per form or dialog in the app.** Full brand accent, hit area `h-11` to `h-14`. The label stays on one line from `sm` up (`sm:whitespace-nowrap`). Under 640px the button is `w-full`.
 - **Quiet secondary actions:** Style alternatives with `variant="outline"` or `variant="ghost"` so two equally heavy buttons never paralyze the decision.
 - **Button loading feedback:** Disable immediately on click (preventing double charges or duplicate submissions), lock button width so nothing shifts, and pair a compact spinner with an active-tense label (`"Creating workspace..."`, `"Sending invoice..."`). Never replace text with a bare spinner.
 
@@ -67,12 +84,12 @@ Design landing pages and product upgrade paths to remove friction at the exact m
 
 Words are half the interface. Plain, warm language reduces support tickets and user hesitation:
 
-- **Verb + Noun button labels:** Always state the concrete action and object (`"Create project"`, `"Send invoice"`, `"Download PDF report"`). Ban vague defaults (`"Submit"`, `"Proceed"`, `"Click here"`, `"Let's go!"`, `"Get started"`).
+- **Verb + object button labels:** `"Create project"`, `"Send invoice"`, `"Download PDF report"`. `"Get started"` follows the rule in Core Interaction Principles. `"Submit"`, `"Proceed"`, `"Click here"`, and `"Let's go!"` stay off the label.
 - **Clarity over cleverness:** Cute or witty copy confuses non-technical users at critical gates. Keep headings, nav links, and form actions direct.
 - **Human terms over system internals:** `"Team members"` not `"Users"`; `"Client files"` not `"Assets"`; `"Billing history"` not `"Ledger"`.
 - **Proactive helper text:** Show expected formats calmly beneath inputs (`"We'll send booking confirmations here"`, `"Include country code if outside the US"`) before validation triggers.
 - **Tone matching by state:**
-  - *Success:* Concise, warm reassurance (`"Your clinic profile is live."`)
+  - *Success:* Concise, warm reassurance (`"Your profile is live."`)
   - *Error:* Calm, blame-free, solution-first (`"We couldn't reach your bank right now. Your details weren't charged — please try again in a moment."`)
   - *Loading (> 2s):* Honest context (`"Generating your monthly summary..."`)
 - **Explicit destructive consequences:** Never ask `"Are you sure?"`. State exactly what disappears: `"Delete 'Q4 Tax Export'? This permanently removes the report and 14 attached receipts. This cannot be undone."` Label the destructive button explicitly (`"Delete report"`).
@@ -85,9 +102,9 @@ Forms are the highest-friction moment for non-technical users. Design every fiel
 
 ### Form Structure
 
-- **Visible labels above every input — zero exceptions.** `placeholder` text vanishes on focus and fails accessibility; use `placeholder` strictly for subtle example formatting (`"e.g., elena@harborclinic.com"`).
+- **Visible labels above every input — zero exceptions.** `placeholder` text vanishes on focus and fails accessibility; use `placeholder` strictly for subtle example formatting (`"e.g., name@company.com"`).
 - **Single-column layouts:** Stick to one vertical column on mobile and most client forms (`max-w-md` or `max-w-lg`) so eyes scan straight down without Z-zigzags.
-- **Chunking & progressive disclosure (Miller's Law):** Never drop 12 fields onto one page. Limit visible fields per step/card to <= 5; group related inputs (`gap-4` within groups, `gap-6` between sections); break longer workflows into stepped onboarding screens.
+- **Group fields. Step first-run setup.** A marketing or onboarding step shows at most 5 fields. Settings and intake screens may show more when each group has a visible heading (`gap-4` inside a group, `gap-6` between groups). Do not turn a settings page into a wizard just to hit a field count.
 - **Mark `"(optional)"` instead of `*`:** Most non-technical users do not reliably know what a red asterisk means. Label optional fields explicitly (`"Company phone (optional)"`).
 - **Format grouped inputs:** Auto-format phone numbers, credit cards, and verification codes into readable 3–4 digit chunks as the user types.
 
@@ -120,10 +137,10 @@ Forms are the highest-friction moment for non-technical users. Design every fiel
 Every empty state must answer: **(1) What is missing**, **(2) Why it is empty**, and **(3) What single button resolves it**.
 - *Bad:* `"No data found."`
 - *Good:* Illustration/icon in `rounded-lg bg-muted` badge + `"No invoices sent yet"` + `"Create your first invoice to collect card or bank payments online."` + `"Create first invoice"` button.
-- *Search zero-results:* `"No clients matched 'Martnez'. Check spelling or clear filters to view all 48 clients."` + `"Clear search"` button.
+- *Search zero-results:* `"No clients matched 'Martinez'. Check spelling or clear filters to view all items."` + `"Clear search"` button.
 
 ### Error States
-- **Plain language + recovery button:** Replace `"403 Forbidden"` or `"ERR_NETWORK"` with `"You don't have permission to view billing settings. Ask your clinic owner to grant billing access."` + `"Back to dashboard"` or `"Try again"`.
+- **Plain language + recovery button:** Replace `"403 Forbidden"` or `"ERR_NETWORK"` with `"You don't have permission to view billing settings. Ask an account admin to grant billing access."` + `"Back to dashboard"` or `"Try again"`.
 - **Placement:** Field validation directly under the input (`text-sm text-destructive`); form submission failure in an `Alert` right above the submit button; non-critical draft errors in a dismissible toast.
 
 ### Success States

@@ -64,9 +64,10 @@ SIGNAL_PATTERNS = {
         r'bg-black/|bg-white/|bg-stone-950/|from-black|to-black|from-stone-950|from-white|to-white',
     ),
     "trust_signals": re.compile(
-        r'\btestimonials?\b|\btestified\b|\breviews?\b|\bratings?\b|\bstars?\b|\bstarred\b'
-        r'|\blogos?\b|\bsecurity\b|\bencrypt(?:ed|ion)?\b|\bsoc\s?2\b|\bgdpr\b|\bhipaa\b'
-        r'|\bbadges?\b|\bguarantees?\b|\bmoney.?back\b',
+        r'\btestimonials?\b|\btestified\b|\breviews?\b|\bratings?\b|\btrusted\s+by\b'
+        r'|\bcustomer\s+(?:logos?|stories|quotes?)\b|\bsecurity\b|\bencrypt(?:ed|ion)?\b'
+        r'|\bsoc\s?2\b|\bgdpr\b|\bhipaa\b|\bguarantees?\b|\bmoney.?back\b'
+        r'|\b\d(?:\.\d)?\s*(?:out of\s*5|stars?)\b',
         re.IGNORECASE,
     ),
     "onboarding": re.compile(
@@ -150,7 +151,7 @@ AI_SLOP_PATTERNS = {
         r'\brounded-(?:3xl|4xl|\[[2-9](?:\.\d+)?rem\]|\[[4-9]\dpx\])\b',
     ),
     "orbs_blobs": re.compile(
-        r'\borb\b|\bblob\b|\bbokeh\b|\bblur-3xl\b|\bconic-gradient\b',
+        r'\borbs?\b|\bbokeh\b|\bblur-3xl\b|\bconic-gradient\b',
         re.IGNORECASE,
     ),
     "lorem_ipsum": re.compile(
@@ -158,7 +159,7 @@ AI_SLOP_PATTERNS = {
         re.IGNORECASE,
     ),
     "placeholder_cta_copy": re.compile(
-        r'["\'`>]\s*(?:get started|learn more|click here|read more|submit)\s*[<"\'`]',
+        r'>\s*(?:click here|submit)\s*<',
         re.IGNORECASE,
     ),
     "placeholder_testimonials": re.compile(
@@ -181,25 +182,33 @@ AI_SLOP_PATTERNS = {
         r'\btransition-all\b',
     ),
     "decorative_live_dots": re.compile(
-        r'\banimate-ping\b',
+        r'animate-ping[^\n<]{0,100}(?:\bLIVE\b|All systems operational)'
+        r'|(?:\bLIVE\b|All systems operational)[^\n]{0,100}animate-ping',
+        re.IGNORECASE,
     ),
     "developer_tool_signals": re.compile(
-        r'\btracking-widest\b.*\buppercase\b|\buppercase\b.*\btracking-widest\b'
-        r'|\bcmdk\b|<\/?Command(?:Dialog|Input|List|Item|Group|Empty|Separator)'
-        r'|⌘K|\bv\d+\.\d+(?:\.\d+)?\b',
+        r'\btracking-widest\b[^\n]{0,40}\buppercase\b'
+        r'|\buppercase\b[^\n]{0,40}\btracking-widest\b'
+        r'|⌘\s*K',
     ),
-    "mono_as_chrome": re.compile(r'\bfont-mono\b'),
+    "mono_as_chrome": re.compile(
+        r'<(?:Button|button|a|Link|Badge|h[1-4])\b[^>]*\bfont-mono\b'
+        r'|className=["\'][^"\']*\bfont-mono\b[^"\']*\b(?:uppercase|tracking-(?:wide|wider|widest))\b'
+        r'|className=["\'][^"\']*\b(?:uppercase|tracking-(?:wide|wider|widest))\b[^"\']*\bfont-mono\b',
+    ),
 }
 
-CODE_CONTEXT_RE = re.compile(r'<code\b|<pre\b|\bCodeBlock\b|\bSyntaxHighlighter\b|\bhighlight\.js\b')
-MONO_SIGNAL = "mono_as_chrome"
+CODE_BLOCK_RE = re.compile(
+    r'<pre\b[^>]*>.*?</pre>|<code\b[^>]*>.*?</code>',
+    re.DOTALL | re.IGNORECASE,
+)
 
 # Conversion and interaction patterns specific to client apps
 CONVERSION_PATTERNS = {
     "social_login": re.compile(r'\bgoogle.?auth\b|\bgithub.?auth\b|\bapple.?auth\b|\boauth\b|\bsso\b', re.IGNORECASE),
     "pricing_toggle": re.compile(r'\bbilling.?toggle\b|\bper.?year\b|\bannually\b|\bmonthly.?annual\b', re.IGNORECASE),
     "trust_near_cta": re.compile(r'\bno.?credit.?card\b|\bcancel.?anytime\b|\bmoney.?back\b|\bfree.?trial\b', re.IGNORECASE),
-    "confirmation_dialog": re.compile(r'\bAlertDialog\b|\bConfirmDialog\b|\bare you sure\b', re.IGNORECASE),
+    "confirmation_dialog": re.compile(r'\bAlertDialog\b|\bConfirmDialog\b', re.IGNORECASE),
     "mobile_nav": re.compile(r'\bBottomNav\b|\bTabBar\b|\bMobileNav\b|\bbottom.?navigation\b', re.IGNORECASE),
     "progress_indicator": re.compile(r'\bStepIndicator\b|\bStepper\b|\bcurrentStep\b|\bstep\s*\d+\s*(?:of|/)\s*\d+', re.IGNORECASE),
     "form_validation": re.compile(r'\bFormMessage\b|\bfieldState\b|\berrorMessage\b'),
@@ -219,7 +228,13 @@ HARDCODED_BW_RE = re.compile(r'(?<!dark:)\b(?:bg-white|bg-black|text-black|text-
 # Design psychology & typography craft regexes
 NAV_BLOCK_RE = re.compile(r'<nav\b[^>]*>.*?</nav>', re.DOTALL | re.IGNORECASE)
 NAV_ITEM_RE = re.compile(r'<(?:Link|a|NavigationMenuLink)\b')
-FORM_FIELD_RE = re.compile(r'<(?:input|textarea|select|Input|Textarea|Select|FormField)\b')
+FORM_FIELD_RE = re.compile(r'<(?:input|textarea|select|Input|Textarea|Select)\b')
+PRICING_SURFACE_RE = re.compile(
+    r'\bpricing\b|\bper\s*/?\s*month\b|\bbilled (?:monthly|annually)\b|\b(?:choose|select) (?:your |a )?plan\b',
+    re.IGNORECASE,
+)
+AUTH_SURFACE_RE = re.compile(r'\bsign[\s-]?in\b|\bsign[\s-]?up\b|\blog[\s-]?in\b', re.IGNORECASE)
+FOOTER_BLOCK_RE = re.compile(r'<footer\b[^>]*>.*?</footer>', re.DOTALL | re.IGNORECASE)
 SECTION_TAG_RE = re.compile(r'<section\b')
 PRIMARY_BTN_RE = re.compile(
     r'<Button\b(?![^>]*variant=["\'](?:outline|ghost|secondary|link|destructive)["\'])'
@@ -237,23 +252,24 @@ CRAFT_PATTERNS = {
 NEXT_IMAGE_RE = re.compile(r'from\s+["\']next/image["\']|<Image\b')
 RAW_IMG_RE = re.compile(r'<img\b')
 LAZY_LOADING_RE = re.compile(r'loading=["\']lazy["\']')
-PRIORITY_IMG_RE = re.compile(r'\bpriority\b|fetchPriority=["\']high["\']|loading=["\']eager["\']')
 NEXT_FONT_RE = re.compile(r'from\s+["\']next/font/')
 CDN_FONT_RE = re.compile(r'https?://fonts\.googleapis\.com|https?://use\.typekit\.net')
+PRIORITY_IMG_RE = re.compile(
+    r'<Image\b[^>]*\bpriority\b(?![a-zA-Z0-9_-])|fetchPriority=["\']high["\']|loading=["\']eager["\']',
+)
 
 HEX_RE = re.compile(r'#[0-9a-fA-F]{3,8}\b')
 RADIUS_RE = re.compile(r'\brounded(?:-(?:[trblse]{1,2}-)?(?:none|sm|md|lg|xl|2xl|3xl|4xl|full|\[[^\]]+\]))?\b')
 
 
 def ai_slop_hits(text: str) -> Counter:
-    """Count AI-slop signals in *text*, suppressing mono hits in code-bearing files."""
+    """Count AI-slop signals, ignoring font-mono that lives inside code or pre."""
+    visible = CODE_BLOCK_RE.sub(" ", text)
     hits: Counter = Counter()
     for name, pattern in AI_SLOP_PATTERNS.items():
-        count = len(pattern.findall(text))
+        count = len(pattern.findall(visible))
         if count:
             hits[name] = count
-    if MONO_SIGNAL in hits and CODE_CONTEXT_RE.search(text):
-        del hits[MONO_SIGNAL]
     return hits
 
 
@@ -292,10 +308,11 @@ def read_package(root: Path) -> tuple[dict[str, str], dict[str, str]]:
     return deps, scripts
 
 
-def score_file(text: str) -> int:
-    """Rank a file by design attention needed, weighting AI-slop hits 3x."""
+def score_file(text: str, is_primitive: bool = False) -> int:
+    """Rank a file by design attention needed, weighting AI-slop hits 3x outside UI primitives."""
     score = sum(len(p.findall(text)) for p in SIGNAL_PATTERNS.values())
-    score += sum(3 * c for c in ai_slop_hits(text).values())
+    if not is_primitive:
+        score += sum(3 * c for c in ai_slop_hits(text).values())
     return score
 
 
@@ -369,9 +386,10 @@ def analyze(root: Path, max_files: int) -> dict[str, Any]:
         for name, pattern in CONVERSION_PATTERNS.items():
             conversion_counts[name] += len(pattern.findall(text))
 
-        for name, count in ai_slop_hits(text).items():
-            ai_slop_counts[name] += count
-            file_groups["ai_slop"].add(rel)
+        if not is_primitive:
+            for name, count in ai_slop_hits(text).items():
+                ai_slop_counts[name] += count
+                file_groups["ai_slop"].add(rel)
 
         for name, pattern in CRAFT_PATTERNS.items():
             craft_counts[name] += len(pattern.findall(text))
@@ -379,8 +397,8 @@ def analyze(root: Path, max_files: int) -> dict[str, Any]:
         colors.update(HEX_RE.findall(text))
         radii.update(RADIUS_RE.findall(text))
 
-        score = score_file(text)
-        if score:
+        score = score_file(text, is_primitive=is_primitive)
+        if score and not is_primitive:
             top_files.append((score, file_path))
 
         # Missing visible labels on form controls
@@ -402,30 +420,30 @@ def analyze(root: Path, max_files: int) -> dict[str, Any]:
 
         # Design psychology checks (markup files, skip ui primitives)
         if is_markup and not is_primitive:
-            for nav_block in NAV_BLOCK_RE.findall(text):
-                nav_count = len(NAV_ITEM_RE.findall(nav_block))
-                if nav_count > 7:
-                    nav_crowding_files.append({"path": rel, "nav_items": nav_count})
+            if "footer" not in rel.lower():
+                header_scope = FOOTER_BLOCK_RE.sub(" ", text)
+                for nav_block in NAV_BLOCK_RE.findall(header_scope):
+                    nav_count = len(NAV_ITEM_RE.findall(nav_block))
+                    if nav_count > 8:
+                        nav_crowding_files.append({"path": rel, "nav_items": nav_count})
 
             field_count = len(FORM_FIELD_RE.findall(text))
-            if field_count > 5 and not SIGNAL_PATTERNS["onboarding"].search(text):
+            is_settings = "settings" in rel.lower()
+            if field_count > 12 and not is_settings and not SIGNAL_PATTERNS["onboarding"].search(text):
                 long_form_files.append({"path": rel, "fields": field_count})
 
             total_sections += len(SECTION_TAG_RE.findall(text))
             total_primary_ctas += len(PRIMARY_BTN_RE.findall(text))
 
-            has_friction = bool(
-                SIGNAL_PATTERNS["pricing"].search(text)
-                or SIGNAL_PATTERNS["auth"].search(text)
-                or SIGNAL_PATTERNS["cta_patterns"].search(text)
-            )
+            on_pricing = bool(PRICING_SURFACE_RE.search(text))
+            on_auth = bool(AUTH_SURFACE_RE.search(text))
             has_trust = bool(
                 SIGNAL_PATTERNS["trust_signals"].search(text)
                 or CONVERSION_PATTERNS["trust_near_cta"].search(text)
             )
-            if has_friction and has_trust:
+            if (on_pricing or on_auth) and has_trust:
                 trust_near_cta_files.add(rel)
-            elif (SIGNAL_PATTERNS["pricing"].search(text) or SIGNAL_PATTERNS["auth"].search(text)) and not has_trust:
+            elif (on_pricing or on_auth) and not has_trust:
                 friction_missing_trust_files.add(rel)
 
         # Performance signals
@@ -538,21 +556,50 @@ def build_quick_wins(
     """Identify the top 3 highest-impact design and UX improvements."""
     wins: list[str] = []
 
+    slop_advice = {
+        "sparkle_magic_icons": "Replace sparkle and wand icons with a plain description of what the feature does.",
+        "generic_copy": "Rewrite slogan lines so they name the job and the outcome.",
+        "generic_hero_copy": "Rewrite the hero so a new visitor can tell what the product does.",
+        "purple_indigo_as_primary": "Recolor purple and indigo accents unless the brand actually uses them.",
+        "glassmorphism": "Remove frosted panels that sit on top of gradients.",
+        "excessive_radius": "Tighten oversized corners on cards and inputs back to the radius contract.",
+        "orbs_blobs": "Remove decorative blur orbs behind the page content.",
+        "lorem_ipsum": "Replace lorem ipsum with real copy.",
+        "placeholder_cta_copy": "Rename buttons labeled Click here or Submit so they say what happens.",
+        "placeholder_testimonials": "Remove invented customer names, or replace them with real customers.",
+        "fake_round_metrics": "Remove round vanity metrics you cannot source.",
+        "neon_glow": "Remove neon glows from cards and buttons.",
+        "lazy_scale_hover": "Stop scaling cards on hover. Use a shadow or border change.",
+        "uniform_transition_all": "Replace transition-all with the specific properties that should move.",
+        "decorative_live_dots": "Remove decorative LIVE dots that are not a real connection status.",
+        "developer_tool_signals": "Remove all-caps eyebrow labels and command-palette hints from the marketing UI.",
+        "mono_as_chrome": "Take monospace off buttons, badges, and headings. Keep it on code and IDs.",
+    }
     if ai_slop_counts:
         top_slop, top_count = ai_slop_counts.most_common(1)[0]
-        wins.append(f"Eliminate '{top_slop}' ({top_count} hit(s)) to remove generic AI/tech-vibe tells.")
+        advice = slop_advice.get(top_slop, f"Review '{top_slop}'.")
+        wins.append(f"{advice} ({top_count} hit(s) outside components/ui.)")
     if missing_labels:
-        wins.append(f"Add visible <label> elements to {len(missing_labels)} form file(s) currently using placeholder-only inputs.")
+        wins.append(f"Add a visible label to inputs in {len(missing_labels)} file(s) that only use placeholder text.")
     if psychology["long_form_files"]:
-        wins.append(f"Split {len(psychology['long_form_files'])} long form(s) (>5 fields) into stepped onboarding or grouped sections (Hick's Law).")
+        wins.append(
+            f"Group the fields in {len(psychology['long_form_files'])} long form(s), "
+            "or step them if they are a first-run setup. Settings pages are not flagged."
+        )
     if psychology["friction_missing_trust_files"]:
-        wins.append(f"Add trust micro-copy or social proof near pricing/auth CTAs in {len(psychology['friction_missing_trust_files'])} file(s).")
+        wins.append(
+            f"Put a true promise or a real customer next to the pricing or sign-in CTA in "
+            f"{len(psychology['friction_missing_trust_files'])} file(s)."
+        )
     if not dark_mode["has_theme_tokens"] and dark_mode["potential_contrast_issues"]:
-        wins.append("Replace hardcoded bg-white/text-black utilities with semantic CSS variables for safe light/dark contrast.")
+        wins.append("Replace hardcoded white and black text with semantic colors before adding dark mode.")
     if performance["raw_img_files"]:
-        wins.append(f"Migrate raw <img> tags in {len(performance['raw_img_files'])} file(s) to next/image with sizes/priority to protect LCP & CLS.")
+        wins.append(
+            f"Check raw <img> tags in {len(performance['raw_img_files'])} file(s). "
+            "Use next/image for content photos. Leave widget and blob previews alone."
+        )
     if performance["cdn_font_files"]:
-        wins.append("Move external Google Fonts/Typekit CDN <link> tags into next/font for zero layout shift.")
+        wins.append("Load fonts with next/font instead of a Google Fonts or Typekit stylesheet link.")
     if not wins:
         wins.append("Verify mobile crops, 44x44px touch targets, and empty/error states in a live browser walkthrough.")
 
@@ -630,11 +677,11 @@ def print_report(report: dict[str, Any]) -> None:
         f"{psy['sections_detected']} section(s) (ratio {psy['cta_to_section_ratio']})"
     )
     if psy["nav_crowding_files"]:
-        print("  Hick's Law alert — crowded navigation (>7 links):")
+        print("  Crowded header navigation (>8 links, footer nav ignored):")
         for item in psy["nav_crowding_files"]:
             print(f"    {item['path']}  ({item['nav_items']} links)")
     if psy["long_form_files"]:
-        print("  Hick's Law alert — long forms (>5 fields without stepper):")
+        print("  Long forms (>12 inputs, settings and onboarding skipped):")
         for item in psy["long_form_files"]:
             print(f"    {item['path']}  ({item['fields']} fields)")
     if psy["friction_missing_trust_files"]:

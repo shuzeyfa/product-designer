@@ -8,11 +8,11 @@ Use this reference before adding transitions, loaders, hover feedback, page reve
 
 Calibrate animation scope directly to the **Motion Intensity dial** chosen in `SKILL.md`:
 
-- **1–2 · Quiet (CSS Transitions Only):** Hover color/shadow transitions (`150ms ease-out`), `:active` tactile press, `focus-visible` rings, `animate-pulse` skeletons, inline save checkmarks. **Zero scroll reveals, zero route entrance animations.** Best for healthcare, finance, legal, and high-frequency daily tools.
-- **3–5 · Breathing (Default Client SaaS):** Everything in Quiet + gentle marketing scroll reveals (`20px` Y translate, `450–500ms ease-out`, `once: true`, stagger capped at 6 items), smooth onboarding step cross-fades (`240ms`), and milestone completion celebration (onboarding complete / first checkout).
-- **6–10 · Cinematic (Brand Launch & Editorial Only):** Everything in Breathing + Next.js View Transitions, shared-element layout motion, subtle parallax hero photography (`15–20%` speed delta), and low-opacity ambient hero gradient drift (`10s ease-in-out`).
+- **1–2 · Quiet (CSS Transitions Only):** Hover color/shadow transitions (`150ms ease-out`), `:active` tactile press, `focus-visible` rings, `animate-pulse` skeletons, inline save checkmarks. No scroll reveals. No route entrance animations.
+- **3–5 · Breathing (Default Client SaaS):** Quiet, plus marketing scroll reveals below the fold (`20px` Y, `480ms ease-out`, `once: true`, stagger `60ms`, at most 6 items), onboarding step cross-fades (`240ms`), and one milestone celebration.
+- **6–10 · Cinematic (Brand Launch & Editorial Only):** Breathing, plus marketing view transitions (`240ms`), shared-element layout motion, and a slow ambient hero drift (`10s ease-in-out`). Parallax stays under a 20% speed delta.
 
-**Hard App-Interior Invariant:** Regardless of how high the Motion Intensity dial is set for the marketing landing page, **logged-in app interiors (dashboards, tables, drawers, forms, settings) ALWAYS operate at Quiet (1–2)** (`0–120ms` route transitions, zero scroll reveals). Daily users perceive decorative entrance animations as sluggish latency.
+**App interiors stay Quiet.** Dashboards, tables, drawers, forms, and settings use the Quiet row no matter how high the marketing dial is. Route changes inside the app are `100ms` or instant.
 
 ---
 
@@ -32,7 +32,7 @@ If all three answers are no, delete the animation.
 - **Never use `ease-in` for UI entrances.** `ease-in` starts sluggishly and speeds up abruptly at the end, making controls feel unresponsive. Always use **`ease-out`** (`cubic-bezier(0.16, 1, 0.3, 1)` or `ease-out`) for elements entering the viewport or opening (`Dialog`, `Dropdown`, `Drawer`), so motion starts snappily and settles smoothly.
 - **Never animate from `scale(0)`.** Real objects do not materialize from a mathematical zero point. Start popovers, tooltips, and dialogs from **`scale(0.94)` to `scale(0.97)`** paired with `opacity: 0`.
 - **Anchor `transform-origin` to the trigger.** Dropdowns and popovers should scale outward from the button corner that opened them (`origin-top-right`, Radix `--radix-popover-content-transform-origin`), never floating out of the center of the screen.
-- **The 300ms responsiveness rule:** Micro-interactions, button feedback, dropdowns, and dialogs stay **under 300ms** (`120–240ms`). Only marketing scroll reveals (`450–550ms`) and completion celebrations run longer.
+- **The 300ms responsiveness rule:** Micro-interactions, button feedback, dropdowns, and dialogs stay under `300ms` (`120–240ms`). Marketing scroll reveals are `480ms`. Completion celebrations are `480ms`. Nothing else runs longer.
 - **Interruptible motion:** Never lock UI clicks until a closing or switching animation finishes. Transitions must reverse cleanly mid-flight if the user clicks again.
 - **One intentional animation per viewport:** Never make cards, badges, headlines, and background gradients compete simultaneously.
 
@@ -60,10 +60,10 @@ If all three answers are no, delete the animation.
 | Modal / Dialog open (`0.95 -> 1` + fade) | `200–240ms` | `ease-out` | All (1–10) |
 | Drawer / Mobile Bottom Sheet slide | `260–300ms` | `cubic-bezier(0.32, 0.72, 0, 1)` | All (1–10) |
 | Onboarding step cross-fade / slide | `240–280ms` | `ease-out` | 3–10 |
-| Marketing scroll reveal (`Y: 20px`) | `450–550ms` | `ease-out` | 3–10 (Marketing only) |
-| Marketing route View Transition | `200–260ms` | `ease-out` | 4–10 (Marketing only) |
+| Marketing scroll reveal (`Y: 20px`) | `480ms` | `ease-out` | 3–10 (Marketing only) |
+| Marketing route View Transition | `240ms` | `ease-out` | 6–10 (Marketing only) |
 | App interior route transition | `0–100ms` | `ease-out` | Always Quiet (1–2) |
-| Progress bar fill | `450–500ms` | `ease-out` | All (1–10) |
+| Progress bar fill (`scaleX`) | `480ms` | `ease-out` | All (1–10) |
 | Toast enter / exit | `200ms` in / `150ms` out | `ease-out` / `ease-in` | All (1–10) |
 
 Always honor `prefers-reduced-motion` across CSS and JS:
@@ -79,11 +79,20 @@ Always honor `prefers-reduced-motion` across CSS and JS:
 }
 ```
 
-In JS/React without Framer Motion:
+In React, read the media query after mount so the server and the first client render match:
+
 ```tsx
-const prefersReducedMotion =
-  typeof window !== "undefined" &&
-  window.matchMedia("(prefers-reduced-motion: reduce)").matches
+function usePrefersReducedMotion() {
+  const [reduced, setReduced] = React.useState(false)
+  React.useEffect(() => {
+    const media = window.matchMedia("(prefers-reduced-motion: reduce)")
+    const update = () => setReduced(media.matches)
+    update()
+    media.addEventListener("change", update)
+    return () => media.removeEventListener("change", update)
+  }, [])
+  return reduced
+}
 ```
 
 ---
@@ -95,11 +104,11 @@ Use clean, GPU-composited utilities so everyday interactions feel responsive and
 - **Button press:** `active:scale-[0.98] transition-[background-color,transform] duration-100 ease-out`
 - **Toggle switch thumb:** `transition-transform duration-200 ease-out data-[state=checked]:translate-x-5` paired with smooth track color shift (`transition-colors duration-200`).
 - **Checkbox / save check:** Quick pop-in starting at `0.85` (never `0`) with `duration-150 ease-out`.
-- **Tab indicator:** Smooth sliding underline or active pill (`transition-[transform,width] duration-200 ease-out`).
-- **Dropdown / Popover open:** `origin-(--radix-popover-content-transform-origin) animate-in fade-in-0 zoom-in-95 duration-150 ease-out` (verify `tailwindcss-animate` or `tw-animate-css` is installed).
-- **Copy-to-clipboard button:** Cross-fade `<Copy />` to `<Check className="text-emerald-600 dark:text-emerald-400" />` + inline `"Copied"` label for `2000ms` (never jump button width).
-- **Favorite / bookmark toggle:** Subtle pulse to `scale-115` then settle to `scale-100` over `200ms ease-out` — never overshoot wildly.
-- **Progress bar fill:** `transition-all duration-500 ease-out` on inner indicator width/scaleX.
+- **Tab indicator:** Slide a fixed-width underline with `translateX` only (`transition-transform duration-200 ease-out`). Do not animate `width`.
+- **Dropdown / Popover open:** `origin-[var(--radix-popover-content-transform-origin)] animate-in fade-in-0 zoom-in-95 duration-150 ease-out`. The arbitrary `origin-[var(...)]` class works in Tailwind v3 and v4. `origin-(--token)` is v4-only. Confirm `tailwindcss-animate` (v3) or `tw-animate-css` (v4) is installed before using `animate-in`.
+- **Copy-to-clipboard button:** Cross-fade `<Copy />` to `<Check className="text-success" />` plus an inline `"Copied"` label for `2000ms`. Keep the button width stable.
+- **Favorite / bookmark toggle:** Pulse to `scale-[1.15]`, then settle to `scale-100`, over `200ms ease-out`. `scale-115` is not a default Tailwind class.
+- **Progress bar fill:** `origin-left transition-transform duration-[480ms] ease-out` driven via `style={{ transform: "scaleX(" + progress + ")" }}` (`progress` from `0` to `1`). Do not use `transition-all` or animate `width`.
 - **Live counters & totals:** Format with `tabular-nums` so animated or updated counts never shift adjacent text horizontally.
 - **Notification badge:** Enter cleanly (`animate-in zoom-in-75 fade-in-0 duration-200`), never bounce continuously in perpetuity.
 
@@ -107,20 +116,12 @@ Use clean, GPU-composited utilities so everyday interactions feel responsive and
 
 ## Page Transitions & Scroll Behavior
 
-### Marketing Page Transitions (Dial 4–10)
+### Marketing Page Transitions (Dial 6–10)
 
-- Wrap programmatic navigation with the browser's View Transitions API progressively:
-  ```tsx
-  if (typeof document !== "undefined" && "startViewTransition" in document && !prefersReducedMotion) {
-    ;(document as Document & { startViewTransition: (cb: () => void) => void }).startViewTransition(() => {
-      router.push(href)
-    })
-  } else {
-    router.push(href)
-  }
-  ```
-- Smooth anchor jumps with sticky-header clearance (`scroll-margin-top: 5rem;` in CSS, `scroll-behavior: smooth;` only when reduced-motion is off).
-- Keep top route progress bars thin (`2–3px` height, `bg-primary`), never covering content with full-screen spinners between pages.
+- Use Next.js `<ViewTransition>` (with the App Router view-transition flag the current Next version documents). React commits the next screen inside that transition.
+- Do not wrap `router.push()` in `document.startViewTransition()`. The router updates after the callback returns, so the transition often captures two identical frames.
+- Smooth anchor jumps with sticky-header clearance (`scroll-margin-top: 5rem`). Set `scroll-behavior: smooth` only when reduced motion is off.
+- Keep route progress bars thin (`2–3px`, `bg-primary`). Do not cover the page with a full-screen spinner between routes.
 
 ### Scroll Reveals (Dial 3–10, Marketing Only)
 
@@ -130,7 +131,7 @@ Use clean, GPU-composited utilities so everyday interactions feel responsive and
   .reveal {
     opacity: 0;
     transform: translateY(20px);
-    transition: opacity 0.45s ease-out, transform 0.45s ease-out;
+    transition: opacity 480ms ease-out, transform 480ms ease-out;
   }
   .reveal.is-visible {
     opacity: 1;
@@ -149,7 +150,7 @@ Use clean, GPU-composited utilities so everyday interactions feel responsive and
 - **Theme-aware skeletons:** Always use `bg-muted animate-pulse` (never hardcoded `bg-gray-200`) with geometry matching the loaded component (`rounded-md` text bar, `rounded-xl` card).
 - **Theme-aware loaders & progress bars:** Use `text-muted-foreground` or `text-primary` on `<Loader2 className="animate-spin" />` so indicators never disappear against dark surfaces.
 - **Theme-aware confetti:** Read resolved CSS custom properties or pass both brand accent and high-contrast light/gold particles so confetti bursts clearly on either canvas.
-- **Desaturated ambient gradients:** If Dial 6–10 uses a slow ambient gradient hero, reduce chroma/opacity in `.dark` (`opacity-15 dark:opacity-10`) so text contrast stays crisp.
+- **Desaturated ambient gradients:** If Dial 6–10 uses a slow ambient gradient hero, reduce chroma/opacity in `.dark` (`opacity-20 dark:opacity-10`) so text contrast stays crisp.
 
 ---
 

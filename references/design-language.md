@@ -20,9 +20,9 @@ Good product design has a distinct, cohesive aesthetic world. Before writing cla
 | **Financial, Legal, Insurance** | Variance 2–3 · Motion 1–2 · Density 4–5 | Crisp light canvas, deep navy/forest trust accent, strict `tabular-nums`, trust signals next to every commitment | Manrope or Geist Sans with strict weight discipline |
 | **Client-Facing SaaS / Operations** | Variance 4–5 · Motion 2–3 · Density 5–6 | Warm stone/zinc neutrals, clear active navigation, plain-language labels, non-intimidating metrics | DM Sans, Figtree, or Plus Jakarta Sans |
 | **Consumer Marketplace / Booking** | Variance 5–7 · Motion 3–5 · Density 3–4 | Editorial photography, soft tactile cards, clear pricing, effortless mobile thumb navigation | Outfit, Plus Jakarta Sans, or editorial serif + clean sans |
-| **Creative / Brand Showcase / Launch** | Variance 7–9 · Motion 5–7 · Density 2–4 | Asymmetric editorial rhythm, full-bleed art direction, bold type contrast | Cabinet Grotesk, Satoshi, Sora, or Instrument Serif |
+| **Creative / Brand Showcase / Launch** | Variance 7–9 · Motion 5–7 · Density 2–4 | Asymmetric editorial rhythm, full-bleed art direction, bold type contrast | Fraunces, Instrument Serif, or Sora |
 
-**Brief keyword dial overrides:** If the prompt mentions *regulated, medical, healthcare, clinic, banking, insurance, legal,* or *enterprise trust*, pin Design Variance to `2–3` and Motion Intensity to `1–2`. Regardless of the marketing page dials, **app interiors (dashboards, settings, tables, drawers) always use Quiet Motion (1–2)** so daily users never wait for animations.
+Dial meanings, density spacing, and brief keyword overrides live in `SKILL.md`. This table only picks a posture for the domain. App interiors stay at Variance 1–4 and Quiet Motion 1–2 even when the marketing page is louder.
 
 ---
 
@@ -62,8 +62,8 @@ These subtler tells pass generic aesthetic checks yet immediately scream "built 
 
 - **Banned AI filler words:** "Seamless", "seamlessly", "powerful", "intuitive", "next-generation", "AI-powered", "revolutionize", "supercharge", "unleash", "elevate", "empower", "game-changer", "in today's fast-paced world". Name the specific job and outcome instead.
 - **Sparkle (`✨`) or magic-wand icons on AI features.** Describe in plain human terms what the automation saves or produces — never decorate it with sparkles or robot icons.
-- **Duplicate conflicting CTAs for the same action.** Never mix "Get started", "Try free", and "Sign up now" across different sections when they all go to `/signup`. Pick one primary CTA label with clear action + outcome ("Start your 14-day trial") and keep it consistent.
-- **Wrapped multi-line CTA button text.** Primary button copy must stay concise enough to render cleanly on a single line on desktop and mobile.
+- **Conflicting labels for one action.** CTA wording rules live in `references/interaction-language.md`.
+- **Wrapped multi-line CTA button text on desktop.** Primary button copy stays on one line from `sm` up. On a 320px screen the button is full width and the label may use the button's own line if `whitespace-nowrap` would overflow.
 - **Generic placeholder testimonials and names.** Never invent "Jane Doe", "John Smith", "Alex Johnson", or "Sarah M., Founder" with initials-only gray circles, and never invent fake-precision stats like `99.99% uptime` or `10,000+ teams`. Use real customer outcomes with full attribution, or clearly mark sample data in development.
 - **Overusing em dashes (`—`) in UI microcopy.** Use short, direct sentences, periods, or colons in UI labels, helper text, and card copy so text scans crisply.
 - **Lorem ipsum or `// TODO` stubs.** Never ship placeholder text, broken links, or `any`-typed component shortcuts.
@@ -77,17 +77,15 @@ These subtler tells pass generic aesthetic checks yet immediately scream "built 
 
 ---
 
-## Design Language Brief & Psychology Guardrails
+## Visual Consequences of the Interaction Rules
 
-Great client product design weaves behavioral psychology into visual structure naturally:
+Choice limits, CTA wording, and the marketing-versus-app scope live in `references/interaction-language.md`. This file only owns how those choices look:
 
-- **Clarity first (Hick's Law):** Decision time grows with choice count. Keep navigation to 4–6 items, feature grids to 3 or 6 items, pricing to max 3 tiers, and viewports to one dominant primary CTA. Break complex tasks into progressive steps.
-- **Effortless targeting (Fitts's Law):** Larger, closer, high-contrast targets are faster and more reassuring to click. Size primary CTAs generously (`h-12` to `h-14`), keep at least `8px` spacing between adjacent tappable controls, and anchor key mobile actions inside the bottom thumb zone.
-- **Visual isolation (Von Restorff Effect):** The one element that breaks a uniform pattern is remembered. Isolate the primary CTA and the recommended pricing tier cleanly — one solid brand-color CTA among quiet secondary buttons, one bordered + badged tier among plain tiers. If everything flashes or glows, nothing stands out.
-- **Chunking for scanning (Miller's Law & F/Z-Patterns):** People hold 5–9 chunks in working memory and scan screens in F-patterns (dashboards/lists) or Z-patterns (landing heroes). Place the headline and value proposition top-left or clear center, format phone/card/ID inputs in readable groups, and separate unrelated sections with clear whitespace.
-- **Perceived trustworthiness (Aesthetic-Usability Effect):** Non-technical users judge safety and reliability in milliseconds. Generous whitespace, aligned baselines, crisp typography, and real customer proof make users forgive minor friction; cramped spacing and inconsistent corners trigger distrust.
-- **Risk reduction near friction (Loss Aversion & Social Proof):** Frame high-value guidance calmly around avoiding wasted time or mistakes ("Keep your booking calendar synced without double-bookings"), and place reassurance ("No credit card required · Cancel anytime", real testimonials, security badges) directly beneath CTAs and checkout steps.
-- **Perceptual grouping (Gestalt Proximity & Similarity):** Controls and labels that belong together sit close (`gap-1.5` to `gap-2` between label and input); separate field groups sit further apart (`gap-6`); unrelated sections breathe (`py-16 md:py-24`).
+- Isolate one primary CTA and one recommended pricing tier. One solid brand button among quiet secondary buttons. One bordered, badged tier among plain tiers.
+- Size primary CTAs at `h-12` to `h-14`, keep at least `8px` between adjacent tappable controls, and put the main mobile action in the bottom thumb zone.
+- Place the headline and promise at the start of the scan path (top-left, or a clear center). Group phone, card, and ID characters as the user types.
+- Put reassurance under the CTA and next to payment fields: a real customer, a concrete promise you can keep, a security note.
+- Keep a label `gap-1.5` to `gap-2` from its input, `gap-6` between field groups, and section padding from the density map in `SKILL.md`.
 
 ---
 
@@ -107,21 +105,9 @@ Modern design systems (including Tailwind CSS v4) thrive in **OKLCH (`oklch(L C 
 
 - **Perceptual uniformity:** In HSL, yellow at 50% lightness looks glaringly bright while blue at 50% lightness looks dark. In OKLCH, equal `L` (Lightness) values genuinely appear equally bright to the human eye — making hover states (`L - 0.05` in light mode), muted tints, and accessible dark-mode ramps predictable.
 - **Tinted neutrals (never dead gray):** Pure digital grays (`#808080`, pure `#000000`, pure sterile `#FFFFFF` everywhere) feel cold and sterile. Tint your neutral canvas, card surfaces, and borders by **1–2% chroma (`C: 0.004–0.012`) toward your brand's hue** (e.g., warm stone neutrals for an earthy/warm brand, subtle cool slate for a financial/medical brand). That micro-tint creates instant visual harmony across the whole app.
-- **Semantic feedback tokens:** Reserve `success` (emerald/green), `warning` (amber), `destructive` (red), and `info` (sky/blue) strictly for system state communication — never as decorative accents. Never convey status by color alone; pair every colored dot or border with an explicit text label or icon.
-
-```css
-/* Example: 60-30-10 warm client palette in OKLCH */
-:root {
-  --background: oklch(0.99 0.004 80);       /* 60% Warm off-white canvas */
-  --foreground: oklch(0.18 0.012 65);       /* Deep warm charcoal ink */
-  --card: oklch(1 0 0);                     /* 30% Crisp elevated surface */
-  --muted: oklch(0.96 0.006 80);            /* 30% Soft section band / subtle fill */
-  --muted-foreground: oklch(0.48 0.012 70); /* Passes 4.5:1 AA on canvas */
-  --border: oklch(0.90 0.008 80);           /* Subtle structural edge */
-  --primary: oklch(0.52 0.14 165);          /* 10% Brand teal/emerald accent */
-  --primary-foreground: oklch(0.99 0 0);    /* High-contrast CTA label */
-}
-```
+- **Semantic feedback tokens:** Reserve `success`, `warning`, and `destructive` for system state. Pair every colored mark with a text label. `warning` is an icon or badge fill. Small body copy uses `success` or `destructive` only at the lightness in the token sheet, which clears 4.5:1.
+- **Two border jobs.** `--input` (inputs, checkboxes, outline buttons) clears **3:1** against the surface under it. `--border` (cards, section rules) may be quieter when the card surface is already distinct from the canvas. Faded text on a brand fill (`text-primary-foreground/80`) fails body-text contrast. Use solid `text-primary-foreground`.
+- **One palette.** The pasteable light and dark sheet, including accent, success, warning, radius, and the `@theme` map, lives in `references/implementation-patterns.md`. Copy that sheet. Do not invent a second set of OKLCH values.
 
 ---
 
@@ -130,17 +116,17 @@ Modern design systems (including Tailwind CSS v4) thrive in **OKLCH (`oklch(L C 
 Client products ship **light mode first** — build the light experience until it feels warm, effortless, and trustworthy. When the product also offers dark mode (or a setting toggle), design dark mode with intentional optics rather than naive color inversion:
 
 1. **Never use pure `#000000` black:** Pure black paired with `#FFFFFF` text creates harsh contrast and optical "halation" (glowing blur around letterforms on OLED displays). Use deep tinted obsidian or slate (`#0b0d12`, `#0f172a`, `#121316`, or `oklch(0.14 0.01 H)`).
-2. **Step surface luminance upward for elevation:** In light mode, shadows separate elevated cards from the background. In dark mode, shadows disappear — elevate cards, popovers, and modals by making each layer slightly lighter than the background beneath it (Canvas `oklch(0.14)` → Card `oklch(0.18)` → Popover `oklch(0.22)`), reinforced by hairline inner borders (`border-white/10` or `oklch(1 0 0 / 0.1)`).
-3. **Desaturate and tune brand accents:** A vivid primary button that looks balanced on white can vibrate painfully on dark slate. Lower chroma slightly and nudge lightness slightly upward (or check contrast carefully) so primary buttons remain crisp without eye strain, and always verify CTA text contrast (dark text on a pastel primary vs white text on a rich primary).
-4. **Prevent muted-text failure:** Never blindly apply `opacity-50` white text over tinted dark cards — test actual contrast. Use dedicated semantic tokens (`--muted-foreground`) verified at **>= 4.5:1** for body copy and **>= 3:1** for large text and UI boundaries.
+2. **Step surface luminance upward for elevation:** In light mode, shadows separate elevated cards from the background. In dark mode, shadows disappear. Lift each layer (canvas, then card, then popover) using the token sheet, and reinforce controls with `--input`, which clears 3:1.
+3. **Desaturate and tune brand accents:** A vivid primary button that looks balanced on white can vibrate on dark slate. Use the dark `--primary` and `--primary-foreground` pair from the token sheet. CTA text stays solid, with no opacity fade.
+4. **Body copy clears 4.5:1 in both themes.** Use `--foreground` and `--muted-foreground`. Large text and control boundaries clear 3:1. Opacity utilities (`text-white/75`, `/80`, `/85`) are not a contrast strategy.
 5. **Adapt imagery, overlays, and illustrations:**
    - Dim glaringly white product screenshots slightly in dark mode (`dark:brightness-90 dark:contrast-95`) or frame them with subtle borders, or provide a genuine dark-mode screenshot via `<picture>` / theme-aware src.
    - Strengthen background-image overlays if text contrast drops.
    - Ensure SVG illustrations use CSS token fills (`fill-primary`, `text-foreground`) or adapt cleanly without white rectangular sticker boxes.
-6. **Theme switching & FOUC prevention:**
-   - Declare `color-scheme: light dark;` on `:root` so native scrollbars, form controls, and date pickers match the theme.
-   - Support automatic `prefers-color-scheme` detection plus manual `Light / Dark / System` persistence via `localStorage` and a `.dark` class or `[data-theme="dark"]` attribute (or `next-themes`).
-   - Run an inline `<head>` initialization script before first paint (or `next-themes` `ThemeProvider`) so users never see a blinding white flash (FOUC) on dark-mode reload.
+6. **Theme switching and first-paint theme:**
+   - Class-based theme: `:root { color-scheme: light }` and `.dark { color-scheme: dark }`. `color-scheme: light dark` on `:root` makes native controls follow the OS while the page is forced the other way.
+   - Persist `light`, `dark`, or `system` in `localStorage`. The blocking script and `next-themes` both understand the string `system`.
+   - If the repo already has `next-themes`, use that provider and do not add a second script. Otherwise use the script in `references/implementation-patterns.md`, which runs before paint and treats a missing key as `system`.
 
 ---
 
@@ -162,7 +148,8 @@ In shadcn/ui and Tailwind CSS v4 (`@theme inline`), map CSS variables cleanly to
 - **Recommended client-friendly pairings:**
   - *Warm SaaS & Operations:* **Plus Jakarta Sans** or **Outfit** (headings) + **DM Sans** or **Figtree** (body)
   - *Trust-First Editorial / Healthcare / Finance:* **Instrument Serif** or **Fraunces** (hero/display headings) + **Plus Jakarta Sans** or **Manrope** (UI & body)
-  - *Clean Modern Consumer / Scheduling:* **Satoshi** or **Cabinet Grotesk** (display) + **Geist** or **DM Sans** (body)
+  - *Clean Modern Consumer / Scheduling:* **Outfit** or **Sora** (display) + **Geist** or **DM Sans** (body)
+  - Load these with `next/font/google` (Geist is available there). Satoshi and Cabinet Grotesk are Fontshare files, not Google fonts. Use them only through `next/font/local` when the license file is already in the repo.
   - Avoid defaulting blindly to Inter, Roboto, Open Sans, or Arial.
 - **Modular scale & fluid sizing:** Establish a strict scale using a **Major Third (1.250)** ratio for dense app interiors or **Perfect Fourth (1.333)** for marketing sites. Use CSS `clamp()` for fluid display/H1 sizing so headlines scale smoothly from 375px to 1440px without sudden breakpoint jumps:
   - Display Hero: `clamp(2.25rem, 1.5rem + 3vw, 3.75rem)` (36px–60px), `leading-[1.1]`, `tracking-tight`
@@ -210,7 +197,7 @@ Example: if an inner screenshot or banner inside a padded card has `p-2` (`8px`)
 ### Shadow & Elevation
 
 - **Light mode:** Use soft, layered shadows rather than harsh single-stop offsets — `shadow-sm` for resting interactive cards, `shadow-md` on hover or popovers/dropdowns, `shadow-lg` for modals and grounded product screenshots. Never slap `shadow-2xl` on standard feature cards.
-- **Dark mode:** Rely on stepped surface lightness and subtle translucent borders (`border-border` / `border-white/10`) first, keeping shadow opacity restrained (`shadow-black/25`) or absent on resting cards.
+- **Dark mode:** Rely on the stepped surfaces and `--border` / `--input` from the token sheet. Keep resting-card shadows absent or very soft (`shadow-black/25` on overlays only).
 - **Promoted cards (e.g., pricing "Most popular"):** Distinguish with **one clean pair**: a persistent `border-2 border-primary` plus a small `"Most popular"` badge. Do not stack extra scale, background glow, tinted gradient, and giant shadow together.
 
 ---
@@ -228,8 +215,8 @@ Background images are a first-class storytelling tool for client and consumer ap
 
 ### Execution & Contrast Rules
 
-- Always `relative overflow-hidden` on the section, `<Image fill className="object-cover" />`, and `absolute inset-0` on a protective overlay (`bg-black/45`, warm `bg-stone-950/55`, or directional gradient `bg-linear-to-r from-black/75 via-black/45 to-transparent`).
-- **Never guess contrast:** Text over imagery must pass **WCAG AA** (`4.5:1` body, `3:1` large headlines) across the entire text region, including on narrow 375px mobile viewports where cropping shifts.
+- Always `relative overflow-hidden` on the section, `<Image fill className="object-cover" />`, and `absolute inset-0` on a protective overlay. A directional scrim that works in Tailwind v3 and v4 is `bg-[linear-gradient(to_right,rgb(12_10_9/0.88),rgb(12_10_9/0.62),rgb(12_10_9/0.28))]`. `bg-linear-to-r` is Tailwind v4 only. `bg-gradient-to-r` is Tailwind v3 only.
+- **Measure contrast.** Text over imagery passes WCAG AA (4.5:1 for body, 3:1 for large headlines) across the whole text block, including the 375px crop. Put solid white or solid near-black on the scrim. Do not fade the type with `/75` or `/85`.
 - Set explicit `object-position` (`object-top` for portraits, `object-center` for environments) and inspect mobile crops directly.
 - Set `priority` and accurate `sizes="100vw"` on above-the-fold hero images; set `loading="lazy"` on below-the-fold sections.
 - **Alt text:** Informative product visuals get clear, concise descriptions; purely atmospheric background textures get `alt=""` so screen readers skip them.
@@ -241,9 +228,9 @@ Background images are a first-class storytelling tool for client and consumer ap
 ## Product and Page Archetypes
 
 - **SaaS marketing landing page:** Above-the-fold clarity (headline <= 2 lines, subhead < 20 words, one dominant CTA, trust micro-line, real product proof), immediate social proof below fold, alternating layout rhythm (never 4 identical 3-card rows), clear pricing access, FAQ near conversion, high-contrast closing CTA band.
-- **Client-delivered operational web app:** Warm light-first workspace shell, 5–7 plainly named nav routes, context next to every KPI metric, shape-matched skeletons, actionable empty states, mobile bottom tab bar for core routes.
+- **Client-delivered operational web app:** Warm light-first workspace shell, plainly named routes grouped as in `references/interaction-language.md`, context next to every KPI, shape-matched skeletons, actionable empty states, mobile bottom tab bar for the daily routes.
 - **Onboarding flow:** One decision per screen, visible step counter (`Step 2 of 4`) + smooth progress bar, persistent Back and optional Skip affordances, arrival summary & subtle celebration on completion.
-- **Pricing page:** Max 3 tier cards (plus comparison table below if needed), one clearly isolated recommended tier (border + pill badge), billing period clearly labeled + annual savings shown, `tabular-nums` prices, tier-specific CTA copy, trust guarantee directly beneath, FAQ directly below.
+- **Pricing page:** Usually 3 tiers, more only when the product really sells more. One isolated recommended tier (border + badge, no glow, no scale). Each card states the billing period and the amount that will be charged. `tabular-nums` prices, a promise you can keep directly beneath, FAQ below.
 - **Auth surface:** Minimal fields (email + password on sign-in; name + email + password on sign-up), split-screen brand moment or calm centered card, plain-language error recovery directly beneath inputs, optional SSO when supported.
 - **Dashboard for non-technical users:** Contextual labels ("Revenue this month" not "MRR"), chart captions explaining what the chart proves in plain English, helpful tooltips, zero jargon ("Team members" not "Seats/Entities"), friendly empty states with a single clear CTA.
 - **Settings & profile pages:** Grouped sections with clear headings, inline confirmation right next to the Save button, explicit destructive confirmation modal (`Type DELETE` or explicit item name) for irreversible actions.
@@ -260,29 +247,18 @@ Good UX feels instantaneous. Design choices directly impact Core Web Vitals:
 
 ---
 
-## Inspiration Sites (Reference With Discipline)
+## Inspiration
 
-**Read this split carefully.** Study **consumer & business products** for tone, warmth, copy rhythm, and trust placement. Study **developer tools** strictly for craft execution (spacing discipline, typography scale, screenshot framing) — never borrow their dark/technical tone for a non-technical client app.
+Study consumer and business products for tone, warmth, copy rhythm, and where trust sits. Take spacing discipline from them too. Do not open developer-tool marketing while choosing color, navigation, or hero imagery. The tech-vibe ban above already names the tells those sites normalize.
 
-### Consumer & Business Products — Study Tone, Warmth & Structure
-- `https://stripe.com`: benchmark for trust-first financial design — CTA hierarchy, trust placement, calm section rhythm.
-- `https://lemonsqueezy.com`: warm, approachable SaaS — inviting color, soft card hierarchy, friendly pricing copy.
-- `https://notion.so`: clean everyday productivity — approachable illustrations, intuitive plain-language headings.
-- `https://cal.com`: clean scheduling SaaS — calm light surfaces, crisp interactive booking previews, clear hierarchy.
-- `https://wise.com`: plain-language financial product — complex workflows explained transparently without jargon.
-- `https://airbnb.com`: consumer marketplace — effortless non-technical guidance, photography-first cards, high trust.
-- `https://dub.co`: sharp modern SaaS marketing — crisp whitespace, tangible product proof, clear value framing.
-
-### Developer Tools — Study Execution Only (Never Copy Tone)
-- `https://linear.app`: spacing rigor, typography precision, keyboard/table polish.
-- `https://clerk.com`: split-screen auth composition and clear form ergonomics.
-- `https://resend.com`: crisp product proof sections.
-- `https://vercel.com`: dashboard table layout, responsive grids, performance polish.
-
-### Component & Design System References
-- `https://untitledui.com`: comprehensive client-friendly UI kit patterns, spacing, tables, and form states.
-- `https://efferd.com`: clean shadcn page sections and responsive composition.
-- `https://21st.dev`: remixable React UI component craft (always strip out excess glow/blobs and match local tokens).
+- `https://stripe.com` — trust next to the commitment, calm section rhythm.
+- `https://lemonsqueezy.com` — warm SaaS color and friendly pricing copy.
+- `https://notion.so` — plain-language headings and approachable illustrations.
+- `https://cal.com` — light scheduling UI and a visible product preview.
+- `https://wise.com` — a complex money task explained without jargon.
+- `https://airbnb.com` — photography, thumb reach, and a non-technical path.
+- `https://untitledui.com` — client-friendly tables, forms, and spacing.
+- `https://efferd.com` — shadcn page sections with quiet composition.
 
 ---
 
@@ -303,7 +279,7 @@ Use this baseline contract when the repo has no stronger existing design system:
 - **Inputs & Forms:** Visible `<label>` above every field, `h-10` or `h-11 rounded-lg border border-input bg-background px-3 text-base md:text-sm` (16px on mobile prevents iOS zoom), brand focus ring (`focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2`), plain-language error directly underneath (`text-sm text-destructive`).
 - **Cards:** `rounded-xl border border-border bg-card text-card-foreground shadow-sm`, clean `CardHeader` / `CardContent` / `CardFooter` separation, never nested inside another card, hoverable links use `hover:shadow-md hover:border-primary/40 transition-[box-shadow,border-color] duration-200`.
 - **Media:** Screenshots in `rounded-2xl border border-border/60 shadow-lg overflow-hidden` (applying concentric inner radius if padded). Avatars strictly `rounded-full` with fallback initials.
-- **Trust Blocks:** Logo grids strictly grayscale at `h-7` to `h-9` with >= 6 real logos (otherwise use clean text attribution); ratings show score + count (`4.9 / 5 from 340 reviews` in `tabular-nums`); security copy right below checkout/signup buttons.
+- **Trust Blocks:** Logo grids strictly grayscale at `h-7` to `h-9` with >= 6 real logos (otherwise skip or use plain attribution); ratings show real score + count (`"{score} / 5 from {count} reviews"` in `tabular-nums`) or are omitted; security copy right below checkout/signup buttons.
 
 ---
 
