@@ -121,7 +121,7 @@ SIGNAL_PATTERNS = {
     ),
 }
 
-# AI-slop and developer-tool tells — 17 signals in total.
+# AI-slop and developer-tool tells — 18 signals in total.
 # Note: `identical_feature_icons` (e.g., using the exact same <Star /> or <Zap /> icon
 # on every feature card) requires semantic inspection of rendered feature arrays.
 AI_SLOP_PATTERNS = {
@@ -195,6 +195,11 @@ AI_SLOP_PATTERNS = {
         r'<(?:Button|button|a|Link|Badge|h[1-4])\b[^>]*\bfont-mono\b'
         r'|className=["\'][^"\']*\bfont-mono\b[^"\']*\b(?:uppercase|tracking-(?:wide|wider|widest))\b'
         r'|className=["\'][^"\']*\b(?:uppercase|tracking-(?:wide|wider|widest))\b[^"\']*\bfont-mono\b',
+    ),
+    "stock_or_placeholder_photos": re.compile(
+        r'images\.unsplash\.com|source\.unsplash\.com|picsum\.photos|placehold\.co'
+        r'|via\.placeholder\.com|placeholder\.com|loremflickr\.com|pravatar\.cc|ui-avatars\.com',
+        re.IGNORECASE,
     ),
 }
 
@@ -574,6 +579,7 @@ def build_quick_wins(
         "decorative_live_dots": "Remove decorative LIVE dots that are not a real connection status.",
         "developer_tool_signals": "Remove all-caps eyebrow labels and command-palette hints from the marketing UI.",
         "mono_as_chrome": "Take monospace off buttons, badges, and headings. Keep it on code and IDs.",
+        "stock_or_placeholder_photos": "Remove stock and placeholder image URLs. Use the type-led layout instead of a stand-in picture.",
     }
     if ai_slop_counts:
         top_slop, top_count = ai_slop_counts.most_common(1)[0]

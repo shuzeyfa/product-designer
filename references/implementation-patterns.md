@@ -22,7 +22,7 @@ Dials live in `SKILL.md`. Color, type, and radius rules live in `design-language
 - **Forms:** `react-hook-form` + `zod` with shadcn `<FormLabel>` visible above every field.
 - **Motion:** `transition-[color,background-color,box-shadow,transform]`. Durations come from `motion-and-icons.md`. Do not add `transition-all`.
 - **Toasts:** `sonner` for nonblocking notes. Validation and payment failures stay inline next to the action.
-- **Fonts:** `next/font/google` or `next/font/local`, `display: "swap"`, subset `["latin"]`. Google faces: Plus Jakarta Sans, DM Sans, Manrope, Figtree, Outfit, Instrument Serif, Fraunces, Sora, Geist. Satoshi and Cabinet Grotesk are Fontshare files. Load them with `next/font/local` only when the license is in the repo.
+- **Fonts:** `next/font/google` or `next/font/local`, `display: "swap"`, subset `["latin"]`. The pair comes from `design-language.md`. Google faces used there: Fraunces, Newsreader, Figtree, Source Sans 3, Instrument Serif, Source Serif 4, Manrope, Outfit, Literata, Geist. Satoshi and Cabinet Grotesk are Fontshare files. Load those with `next/font/local` only when the license is in the repo.
 - **Animation plugins:** `animate-in` needs `tailwindcss-animate` (v3) or `tw-animate-css` (v4). If neither is installed, use a CSS transition.
 
 ---
@@ -32,13 +32,15 @@ Dials live in `SKILL.md`. Color, type, and radius rules live in `design-language
 This is the only OKLCH sheet in the skill. `--input` clears 3:1 against the canvas and against white. `--muted-foreground` and `--primary-foreground` clear 4.5:1 as text. `--border` is a quieter card edge. `--success` is dark enough to use as small text on white, and light enough in `.dark` to read on a card.
 
 ```css
-/* app/globals.css — Tailwind v4. On v3, keep :root and .dark and map colors in the config. */
+/* app/globals.css — Tailwind v4. On v3, keep :root and .dark and map colors in the config.
+   162 and 75 are the worked example for a calm green operations product.
+   Replace both hues from the art direction in design-language.md before shipping. */
 @import "tailwindcss";
 
 :root {
   color-scheme: light;
-  --brand-hue: 162;
-  --neutral-hue: 75;
+  --brand-hue: 162; /* example only — replace */
+  --neutral-hue: 75; /* example only — replace */
 
   --background: oklch(0.99 0.004 var(--neutral-hue));
   --foreground: oklch(0.19 0.015 var(--neutral-hue));
@@ -279,9 +281,90 @@ Screenshots on a dark canvas: `dark:brightness-95` or a second `<Image className
 
 ## Heroes
 
-Padding follows the density map. The samples below are density 3–4 (a marketing hero). The headline uses the display clamp from `design-language.md`. The product proof starts in the first viewport: keep the header short and the screenshot directly under the CTA.
+The default is the type-led hero. Use a photograph or a product screenshot only when that file is already in the repo. Do not invent a `src`. Padding below is density 3–4. The headline uses the display clamp from `design-language.md`. The primary button is `w-full sm:w-auto` and `sm:whitespace-nowrap`.
 
-Primary buttons are `w-full sm:w-auto` and `sm:whitespace-nowrap`.
+### Type-led
+
+```tsx
+<section className="py-20 md:py-28">
+  <div className="mx-auto grid max-w-6xl items-end gap-12 px-4 lg:grid-cols-12">
+    <div className="lg:col-span-7">
+      <h1 className="max-w-xl text-balance text-[clamp(2.25rem,1.5rem+3vw,3.75rem)] font-medium leading-[1.05] tracking-tight text-foreground">
+        {headline}
+      </h1>
+      <p className="mt-6 max-w-md text-pretty text-lg leading-relaxed text-muted-foreground">
+        {subhead}
+      </p>
+      <Button size="lg" className="mt-8 h-12 w-full rounded-lg px-8 text-base font-medium sm:w-auto sm:whitespace-nowrap">
+        {primaryCta}
+      </Button>
+      <p className="mt-3 text-sm text-muted-foreground">{trustLine}</p>
+    </div>
+    <div className="border-t border-border pt-6 lg:col-span-4 lg:col-start-9 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
+      <p className="text-sm text-muted-foreground">{proofLabel}</p>
+      <p className="mt-2 text-pretty text-base leading-relaxed text-foreground">{proofLine}</p>
+    </div>
+  </div>
+</section>
+```
+
+`{headline}` is two lines at most. `{subhead}` stays under 20 words. `{proofLabel}` and `{proofLine}` are facts (who it is for, what happens next). Omit `{trustLine}` when you do not have a promise you can keep. No eyebrow, no icon, no second button unless the page truly has a second action.
+
+One `bg-muted` band may follow, with a single sentence in `max-w-xl`. The closing band is the only solid `bg-primary` surface.
+
+### Full-bleed photograph
+
+Use only when `{heroPhoto.src}` is already a file in this repo.
+
+```tsx
+<section className="relative flex min-h-[70vh] items-center overflow-hidden">
+  <Image src={heroPhoto.src} alt="" fill priority sizes="100vw" className="object-cover object-center" />
+  <div className="absolute inset-0 bg-[linear-gradient(to_right,rgb(12_10_9/0.88),rgb(12_10_9/0.62),rgb(12_10_9/0.28))]" />
+  <div className="relative z-10 mx-auto w-full max-w-6xl px-4 py-16 text-white">
+    <div className="max-w-xl">
+      <h1 className="mb-4 text-balance text-[clamp(2.25rem,1.5rem+3vw,3.75rem)] font-bold leading-[1.1] tracking-tight">
+        {headline}
+      </h1>
+      <p className="mb-6 text-pretty text-lg leading-relaxed">{subhead}</p>
+      <Button size="lg" className="h-12 w-full rounded-lg bg-white px-8 text-base font-medium text-stone-950 hover:bg-white/90 sm:w-auto sm:whitespace-nowrap">
+        {primaryCta}
+      </Button>
+      <p className="mt-3 text-sm">{trustLine}</p>
+    </div>
+  </div>
+</section>
+```
+
+`min-h-[70vh]` leaves room for the headline and the CTA on a laptop. Solid white type sits on the dark side of the scrim. Check the 375px crop. `{heroPhoto.src}` is a file in this repo. A video background needs a `poster`, `muted`, `playsInline`, and a static poster when `usePrefersReducedMotion()` is true.
+
+The type-led page does not add a gradient wash. One `bg-muted` band is the quiet surface. No blurred orbs.
+
+### Split photograph
+
+Use only when the photo file is already in the repo and a form must sit in the first viewport. On small screens the photograph comes first and the copy follows, full width. Auth and first-run stay on the type-led column when there is no file.
+
+```tsx
+<section className="grid lg:min-h-[80vh] lg:grid-cols-2">
+  <div className="relative min-h-[48vh] lg:min-h-0">
+    <Image src={heroPhoto.src} alt="" fill priority sizes="(max-width: 1024px) 100vw, 50vw" className="object-cover object-center" />
+  </div>
+  <div className="flex items-center px-6 py-16 sm:px-10 lg:px-14">
+    <div className="max-w-md">
+      <h1 className="mb-4 text-balance text-[clamp(2.25rem,1.5rem+3vw,3.75rem)] font-bold leading-[1.1] tracking-tight text-foreground">
+        {headline}
+      </h1>
+      <p className="mb-6 text-pretty text-lg leading-relaxed text-muted-foreground">{subhead}</p>
+      <Button size="lg" className="h-12 w-full rounded-lg px-8 text-base font-medium sm:w-auto sm:whitespace-nowrap">
+        {primaryCta}
+      </Button>
+    </div>
+  </div>
+</section>
+```
+
+### Product UI
+
+Use when a screenshot of this product is already in the repo. Keep the header short and the frame directly under the CTA.
 
 ### Centered, with the product in view
 
@@ -321,40 +404,37 @@ Primary buttons are `w-full sm:w-auto` and `sm:whitespace-nowrap`.
 
 `{subhead}` stays under 20 words. `{trustLine}` is a promise the product actually keeps, such as a real trial length. Omit it when you do not have one. A sentence-case category line above the headline is optional and appears at most once on the page. It is never `uppercase tracking-widest`.
 
-### Split screen
-
-Use this for Variance 4–6. Copy on the left, the product on the right. Same CTA and trust rules as the centered hero. The frame is `rounded-2xl p-2` with an inner `rounded-lg` image.
-
-### Photography background
-
-```tsx
-<section className="relative flex min-h-[70vh] items-center overflow-hidden">
-  <Image src={heroPhoto.src} alt="" fill priority sizes="100vw" className="object-cover object-center" />
-  <div className="absolute inset-0 bg-[linear-gradient(to_right,rgb(12_10_9/0.88),rgb(12_10_9/0.62),rgb(12_10_9/0.28))]" />
-  <div className="relative z-10 mx-auto w-full max-w-6xl px-4 py-16 text-white">
-    <div className="max-w-xl">
-      <h1 className="mb-4 text-balance text-[clamp(2.25rem,1.5rem+3vw,3.75rem)] font-bold leading-[1.1] tracking-tight">
-        {headline}
-      </h1>
-      <p className="mb-6 text-pretty text-lg leading-relaxed">{subhead}</p>
-      <Button size="lg" className="h-12 w-full rounded-lg bg-white px-8 text-base font-medium text-stone-950 hover:bg-white/90 sm:w-auto sm:whitespace-nowrap">
-        {primaryCta}
-      </Button>
-      <p className="mt-3 text-sm">{trustLine}</p>
-    </div>
-  </div>
-</section>
-```
-
-`min-h-[70vh]` leaves room for the headline and the CTA on a laptop. Solid white type sits on the dark side of the scrim. Check the 375px crop. A video background needs a `poster`, `muted`, `playsInline`, and a static poster when `usePrefersReducedMotion()` is true.
-
-One atmospheric wash is enough when there is no photo: a single radial tint using `--secondary`, with no blurred orbs.
+For Variance 4–6, put the copy on the left and this same framed screenshot on the right. Same CTA and trust rules. The frame stays `rounded-2xl p-2` with an inner `rounded-lg` image.
 
 ---
 
 ## Feature Section
 
-Do not stack three identical icon grids. Pair one short capability list with an alternating screenshot (text, then product, then the reverse).
+Default is a divided list, with no icons and no image. Use the figure below it only when a real photo or a real screenshot is already in the repo.
+
+```tsx
+<section className="border-t border-border py-16 md:py-24">
+  <div className="mx-auto grid max-w-6xl gap-10 px-4 md:grid-cols-12">
+    <h2 className="text-balance text-[clamp(1.5rem,1.25rem+1vw,2rem)] font-medium leading-tight tracking-tight text-foreground md:col-span-4">
+      {featureTitle}
+    </h2>
+    <ul className="divide-y divide-border border-y border-border md:col-span-7 md:col-start-6">
+      {features.map((feature) => (
+        <li key={feature.title} className="py-5">
+          <p className="font-medium text-foreground">{feature.title}</p>
+          <p className="mt-1 text-pretty text-sm leading-relaxed text-muted-foreground">{feature.body}</p>
+        </li>
+      ))}
+    </ul>
+  </div>
+</section>
+```
+
+Three to five rows. `{feature.title}` names the behavior. `{feature.body}` is one sentence.
+
+### With a real file
+
+Use this only when `{featureShot.src}` is already in the repo. Otherwise stop at the divided list.
 
 ```tsx
 <section className="py-16 md:py-24">
@@ -503,7 +583,7 @@ Use the same `{primaryCta}` string as the hero.
 
 ## Auth
 
-Email and password on sign-in. Extra questions wait until after signup. The "Forgot password?" control is at least 44px tall. The quote is a real customer or it is omitted.
+Email and password on sign-in. Extra questions wait until after signup. The "Forgot password?" control is at least 44px tall. The quote is a real customer or it is omitted. Place the form in one `max-w-md` column on the canvas. Use the split photograph only when that file is already in the repo.
 
 ```tsx
 <div className="space-y-1.5">
@@ -624,6 +704,7 @@ const canDelete = confirmation === workspaceName
 
 ## Quality Bar
 
+- [ ] `--brand-hue` and `--neutral-hue` are the art direction for this product, not the example `162` / `75`, unless that green was chosen
 - [ ] Tokens come from the sheet in this file, including accent, success, and warning
 - [ ] Control borders use `--input` (3:1). Text on a brand fill is solid `text-primary-foreground`
 - [ ] Every `{placeholder}` is a real fact, or the block was removed

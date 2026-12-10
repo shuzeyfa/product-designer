@@ -15,8 +15,8 @@ Each rule has one home. Follow the home file when you implement. Do not invent a
 
 | Decision | Home |
 |---|---|
-| Design dials and token maps | This file |
-| Color, type, radius, spacing, shadow, dark surfaces, anti-patterns | `references/design-language.md` |
+| Design dials, the art-direction gate, when to stop for photos | This file |
+| Hue, type pair, image role, color, radius, spacing, shadow, dark surfaces, anti-patterns | `references/design-language.md` |
 | Behavior, copy, forms, marketing-vs-app choice limits | `references/interaction-language.md` |
 | Motion durations, icons, illustration | `references/motion-and-icons.md` |
 | Pasteable section code | `references/implementation-patterns.md` |
@@ -31,7 +31,7 @@ python /path/to/product-designer/scripts/product_audit.py <app-or-package-path>
 
 Treat the report as a hint list. `components/ui` primitives are skipped on purpose. A hit is a place to look, not an automatic rewrite.
 
-2. Set the three dials below and say the values in the work summary before editing.
+2. Set the three dials and the four art-direction lines below. Say them in the work summary before editing.
 3. Read only the reference that matches the change. Read a second file when the change crosses into that file's decision.
 4. Implement the smallest complete pass that improves the real user's experience.
 5. Run the repo's typecheck, build, or tests when they exist. Then verify the edited screens in a browser at desktop and mobile widths, including empty, error, and loading states.
@@ -49,7 +49,7 @@ Domain postures (which dials fit healthcare, finance, marketplaces, launches) li
 How far the layout departs from a familiar product page.
 
 - **1–3 Conservative.** One column or a simple 12-column split. Equal cards. Standard header, hero, proof, pricing, FAQ, close. Best for healthcare, finance, legal, and government.
-- **4–6 Balanced.** One asymmetric split and alternating screenshot sections. One featured pricing tier. Best for most client SaaS and consumer products.
+- **4–6 Balanced.** One asymmetric split and alternating photo or product sections. One featured pricing tier. Best for most client SaaS and consumer products.
 - **7–10 Distinctive.** Editorial type contrast, full-bleed art, asymmetric margins. Best for brand launches and lifestyle marketing. Do not use this variance on app chrome.
 
 ### 2. Motion Intensity (default: 3)
@@ -72,6 +72,19 @@ Apply this map. Do not invent a second spacing scale.
 
 Non-technical daily screens stay at density 4–6 even when the marketing page is spacious. First-run and marketing can be 1–3.
 
+## Art Direction
+
+Write these four lines in the work summary before any class. Then implement them. Hue, type, and image-role choices live in `references/design-language.md`. Do not reuse the previous product's palette or type pair. Do not leave the example hues (`162` / `75`) in the token sheet unless this product is actually that green.
+
+1. **Subject.** One sentence: who it is for, and the place, object, or person it is about.
+2. **Palette.** `--brand-hue` and `--neutral-hue`, and why.
+3. **Type.** One display family and one body family, and why. Plus Jakarta Sans + DM Sans is not the default.
+4. **Image role.** `type`, `photo`, or `product`.
+
+`type` is the default. Most client builds have no photographs and no screenshots yet, and the page should still look finished. Use `photo` or `product` only when that file is already in the repo. Do not ask for images before building. Do not download stock, generate images, or point `src` at a placeholder service.
+
+Marketing, auth, and first-run use the type-led opening unless a real file exists. Dashboards, settings, forms, tables, and drawers stay quiet and light. An empty state uses a small icon tile.
+
 ## Workflow
 
 ### 1. Understand the audience and surface
@@ -88,11 +101,11 @@ Surface types: marketing or landing page, onboarding, client dashboard, pricing,
 
 ### 2. Set the direction from the audience
 
-Choose the visual direction from the user's job. Apply `references/design-language.md` for color, type, radius, spacing, shadow, and dark surfaces. Apply `references/interaction-language.md` for choice limits. Marketing pages use the strict limits. App screens keep every action the job needs, grouped so the next step is obvious.
+Apply the art-direction lines above, then `references/design-language.md` for color, type, radius, spacing, shadow, and dark surfaces. Apply `references/interaction-language.md` for choice limits. Marketing pages use the strict limits. App screens keep every action the job needs, grouped so the next step is obvious.
 
-### 3. Use images when they serve the product
+### 3. Open with type
 
-Background-image rules, overlay contrast, and mobile crops live in `references/design-language.md`. Use a full-bleed image when the product has a real place, object, or person. Protect text so it stays readable. Skip stock photos of people smiling at laptops.
+The type-led composition lives in `references/design-language.md`. A missing photograph is not a blocker and not a hole in the layout. Use a photograph or a product screenshot only when the file is already in the repo, and keep text on a photograph readable.
 
 ### 4. Design every state
 
@@ -103,7 +116,7 @@ Cover loading skeletons, empty states with a next step, plain-language errors, s
 - CTA wording, form labels, and nav scope: `references/interaction-language.md`.
 - Radius, type, color, and the tech-vibe ban: `references/design-language.md`.
 - What is allowed to move: `references/motion-and-icons.md`.
-- The hero shows the product (a screenshot, a preview, or a real result) along with the promise.
+- The hero is the type-led opening unless a real photo or a real product screenshot is already in the repo.
 
 ### 6. Verify like a product designer
 
@@ -129,6 +142,7 @@ Cover loading skeletons, empty states with a next step, plain-language errors, s
 - "Make this client dashboard feel clean and approachable for non-technical users."
 - "Add a full-bleed hero with a background image that still reads well on mobile."
 - "Improve the empty and error states so they feel encouraging, not broken."
-- "Build the auth page as a split-screen with a brand image and a focused sign-in form."
+- "Build the auth page as a calm centered form on the tinted canvas."
 - "Add dark mode to this SaaS app with proper semantic tokens and contrast."
 - "Use design variance 7 — make this brand landing page bold and distinctive."
+- "Build a marketing page for a neighborhood bakery. There are no photos. Keep it minimal and finished."

@@ -41,7 +41,7 @@ Left unguided, AI coding agents fall into two failure modes on client-facing wor
 1. **Generic AI Slop:** Purple-by-default gradients, glassmorphism stacked over blurs, sparkle icons (`✨`) on automation, fake placeholder metrics, and vague copy like *"seamless, next-generation solution."*
 2. **The "Tech Vibe":** Developer-tool tropes (`uppercase tracking-widest` eyebrows everywhere, `font-mono` chrome, dark-first canvases, `⌘K` command palettes as main navigation, version tags in the hero) applied to products built for clinic managers, business owners, and everyday consumers.
 
-`SKILL.md` prevents both with configurable **Design Dials** (Variance, Motion, Density), light-first OKLCH token sheets with accessible dark mode parity, marketing-vs-app choice limits, and an automated audit scanner.
+`SKILL.md` prevents both with configurable **Design Dials** (Variance, Motion, Density), a per-product art direction (hue, type pair, and image role) chosen before any classes, light-first OKLCH token roles with accessible dark mode parity, marketing-vs-app choice limits, and an automated audit scanner. The default page is type-led and finished with no photographs. A photo or a product screenshot is used only when that file is already in the repo. Stock and generated stand-ins are not. Dashboards, settings, and forms stay quiet and light.
 
 ---
 
@@ -69,7 +69,7 @@ python /path/to/product-designer/scripts/product_audit.py <project-path>
 The scanner skips `components/ui` and `components/primitives`, strips `<pre>`/`<code>` blocks before checking `font-mono` chrome, and treats every finding as a place to inspect rather than a blind rewrite:
 
 - **Quick Wins (Top 3):** Ranked actionable suggestions tailored to user-facing impact
-- **AI-Slop & Tech-Vibe Signals (17 patterns):** Sparkle/wand icons, generic buzzwords, hero clichés, purple-as-default, glassmorphism, oversized card radii, decorative orbs, lorem ipsum, placeholder `"Submit"`/`"Click here"` CTAs, invented testimonial names, vanity round metrics, neon glows, `hover:scale-105` card lifts, `transition-all`, decorative `LIVE` pings, all-caps tracked eyebrows / `⌘K`, and `font-mono` UI chrome
+- **AI-Slop & Tech-Vibe Signals (18 patterns):** Sparkle/wand icons, generic buzzwords, hero clichés, purple-as-default, glassmorphism, oversized card radii, decorative orbs, lorem ipsum, placeholder `"Submit"`/`"Click here"` CTAs, invented testimonial names, vanity round metrics, neon glows, `hover:scale-105` card lifts, `transition-all`, decorative `LIVE` pings, all-caps tracked eyebrows / `⌘K`, `font-mono` UI chrome, and stock or placeholder photo URLs
 - **Dark Mode Readiness:** Theme CSS tokens, `.dark` / `dark:`, `color-scheme` / `prefers-color-scheme`, theme provider/toggle, and hardcoded white/black contrast risks
 - **Design Psychology & Craft:** CTA balance, header nav crowding (`>8` links, ignoring `<footer>`), long non-settings/non-onboarding forms (`>12` fields), trust proximity on pricing/auth screens, and modern craft utilities (`tabular-nums`, `text-balance`, `text-pretty`, `overscroll-contain`, `scroll-mt-*`)
 - **Performance Signals:** `next/image` vs raw `<img>`, `<Image priority>` / lazy loading markers, `next/font` vs external font CDN links

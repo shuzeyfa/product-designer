@@ -19,10 +19,37 @@ Good product design has a distinct, cohesive aesthetic world. Before writing cla
 | **Healthcare, Clinic, Wellness** | Variance 2–3 · Motion 1–2 · Density 3–4 | Calm sage or warm cream canvas, reassuring whitespace, zero urgency gimmicks | Plus Jakarta Sans or DM Sans; optional Fraunces/Instrument Serif for editorial warmth |
 | **Financial, Legal, Insurance** | Variance 2–3 · Motion 1–2 · Density 4–5 | Crisp light canvas, deep navy/forest trust accent, strict `tabular-nums`, trust signals next to every commitment | Manrope or Geist Sans with strict weight discipline |
 | **Client-Facing SaaS / Operations** | Variance 4–5 · Motion 2–3 · Density 5–6 | Warm stone/zinc neutrals, clear active navigation, plain-language labels, non-intimidating metrics | DM Sans, Figtree, or Plus Jakarta Sans |
-| **Consumer Marketplace / Booking** | Variance 5–7 · Motion 3–5 · Density 3–4 | Editorial photography, soft tactile cards, clear pricing, effortless mobile thumb navigation | Outfit, Plus Jakarta Sans, or editorial serif + clean sans |
+| **Consumer Marketplace / Booking** | Variance 5–7 · Motion 3–5 · Density 3–4 | Editorial type, soft cards, clear pricing, thumb-reachable actions. Photography only when a real file is already in the repo | Fraunces or Newsreader with Outfit |
 | **Creative / Brand Showcase / Launch** | Variance 7–9 · Motion 5–7 · Density 2–4 | Asymmetric editorial rhythm, full-bleed art direction, bold type contrast | Fraunces, Instrument Serif, or Sora |
 
-Dial meanings, density spacing, and brief keyword overrides live in `SKILL.md`. This table only picks a posture for the domain. App interiors stay at Variance 1–4 and Quiet Motion 1–2 even when the marketing page is louder.
+Dial meanings, density spacing, the art-direction gate, and brief keyword overrides live in `SKILL.md`. This table only picks a posture for the domain. App interiors stay at Variance 1–4 and Quiet Motion 1–2 even when the marketing page is louder.
+
+## Art Direction
+
+State the four lines in `SKILL.md` before writing classes. This file is where the three visual choices are made.
+
+### Palette
+
+Keep the OKLCH token roles, lightness, and chroma in `references/implementation-patterns.md`. Change `--brand-hue` and `--neutral-hue` only. If the client has a brand color, convert it and use that hue. Otherwise start here, then commit to one hue for the whole product:
+
+| Subject | Brand hue | Neutral hue |
+|---|---|---|
+| Clinic, wellness, plants | 145–165 | 85–100 |
+| Money, law, insurance | 230–255 | 240–255 |
+| Food, hospitality | 35–55 | 70–85 |
+| Property, interiors, craft | 55–75 | 70–85 |
+| Water, travel, scheduling | 210–230 | 220–235 |
+| Children, learning | 25–40 or 200–220 | 70–90 |
+
+Do not ship `--brand-hue: 162` and `--neutral-hue: 75` as leftovers from the example sheet. Those numbers are the worked example for a calm green operations product.
+
+### Type
+
+Pairings live in Typography below. Name the pair and why this subject gets it.
+
+### Image role
+
+`type`, `photo`, or `product`. The default composition, and the rules for a photo that already exists, live in Opening below. Dashboards, settings, forms, tables, and drawers stay on the light canvas either way.
 
 ---
 
@@ -107,7 +134,7 @@ Modern design systems (including Tailwind CSS v4) thrive in **OKLCH (`oklch(L C 
 - **Tinted neutrals (never dead gray):** Pure digital grays (`#808080`, pure `#000000`, pure sterile `#FFFFFF` everywhere) feel cold and sterile. Tint your neutral canvas, card surfaces, and borders by **1–2% chroma (`C: 0.004–0.012`) toward your brand's hue** (e.g., warm stone neutrals for an earthy/warm brand, subtle cool slate for a financial/medical brand). That micro-tint creates instant visual harmony across the whole app.
 - **Semantic feedback tokens:** Reserve `success`, `warning`, and `destructive` for system state. Pair every colored mark with a text label. `warning` is an icon or badge fill. Small body copy uses `success` or `destructive` only at the lightness in the token sheet, which clears 4.5:1.
 - **Two border jobs.** `--input` (inputs, checkboxes, outline buttons) clears **3:1** against the surface under it. `--border` (cards, section rules) may be quieter when the card surface is already distinct from the canvas. Faded text on a brand fill (`text-primary-foreground/80`) fails body-text contrast. Use solid `text-primary-foreground`.
-- **One palette.** The pasteable light and dark sheet, including accent, success, warning, radius, and the `@theme` map, lives in `references/implementation-patterns.md`. Copy that sheet. Do not invent a second set of OKLCH values.
+- **One token structure.** The pasteable light and dark sheet, including accent, success, warning, radius, and the `@theme` map, lives in `references/implementation-patterns.md`. Copy the roles, lightness, and chroma. Set the two hues from Art Direction above. Do not invent a second set of OKLCH roles, and do not leave the example hues in place.
 
 ---
 
@@ -144,13 +171,19 @@ In shadcn/ui and Tailwind CSS v4 (`@theme inline`), map CSS variables cleanly to
 
 ### Typography
 
-- **Pair deliberately:** Choose at most two families — one display/heading voice and one clean body face. Add a mono face strictly when showing real code, API tokens, or aligned technical IDs.
-- **Recommended client-friendly pairings:**
-  - *Warm SaaS & Operations:* **Plus Jakarta Sans** or **Outfit** (headings) + **DM Sans** or **Figtree** (body)
-  - *Trust-First Editorial / Healthcare / Finance:* **Instrument Serif** or **Fraunces** (hero/display headings) + **Plus Jakarta Sans** or **Manrope** (UI & body)
-  - *Clean Modern Consumer / Scheduling:* **Outfit** or **Sora** (display) + **Geist** or **DM Sans** (body)
-  - Load these with `next/font/google` (Geist is available there). Satoshi and Cabinet Grotesk are Fontshare files, not Google fonts. Use them only through `next/font/local` when the license file is already in the repo.
-  - Avoid defaulting blindly to Inter, Roboto, Open Sans, or Arial.
+- **Pair deliberately:** One display family and one body family. State why this subject gets this pair. Add a mono face only for real code, API tokens, or aligned technical IDs.
+- **Choose from the subject.** Plus Jakarta Sans + DM Sans, Inter, Roboto, Open Sans, Arial, and Geist-on-every-product are reflexes. Geist is allowed for a clean consumer utility when the reason names this product.
+
+| Subject | Display | Body |
+|---|---|---|
+| Clinic, wellness | Fraunces or Newsreader | Figtree or Source Sans 3 |
+| Money, law, insurance | Instrument Serif or Source Serif 4 | Manrope |
+| Client operations software | Outfit or Figtree | Source Sans 3 |
+| Marketplace, booking, local service | Fraunces or Newsreader | Outfit |
+| Food, hospitality, retail | Fraunces or Literata | Outfit or Figtree |
+| Fashion, beauty, launch | Instrument Serif or Newsreader | Outfit |
+
+- Load the pair with `next/font`. Which faces are Google fonts and which are Fontshare files is in `references/implementation-patterns.md`.
 - **Modular scale & fluid sizing:** Establish a strict scale using a **Major Third (1.250)** ratio for dense app interiors or **Perfect Fourth (1.333)** for marketing sites. Use CSS `clamp()` for fluid display/H1 sizing so headlines scale smoothly from 375px to 1440px without sudden breakpoint jumps:
   - Display Hero: `clamp(2.25rem, 1.5rem + 3vw, 3.75rem)` (36px–60px), `leading-[1.1]`, `tracking-tight`
   - H1 Page Title: `clamp(1.875rem, 1.4rem + 1.8vw, 2.75rem)` (30px–44px), `leading-[1.15]`, `tracking-tight`
@@ -202,18 +235,37 @@ Example: if an inner screenshot or banner inside a padded card has `p-2` (`8px`)
 
 ---
 
-## Background Image System
+## Opening
 
-Background images are a first-class storytelling tool for client and consumer apps when they reinforce the real-world context of the brand.
+The default opening is typography, one accent, and empty space. A page with no photographs is a finished page, not a draft waiting on assets.
 
-### When to Use Background Images
+### Image role
 
-- **Hero sections:** When the product serves a tangible lifestyle, hospitality, healthcare, real estate, commerce, or local business context.
-- **Feature callout bands:** A full-width atmospheric section breaking up light content blocks.
-- **CTA conversion bands:** An editorial image behind a final sign-up or consultation band adds warmth and urgency.
-- **Auth split-screens:** Editorial photography or warm brand scene on one side, crisp minimal form on the other.
+| Role | Use when | First viewport |
+|---|---|---|
+| `type` | Default. No photo and no product screenshot in the repo | Display headline, one action, one quiet proof column |
+| `photo` | A real photograph of this subject is already in the repo | That photograph, full-bleed or split, with the type rules below |
+| `product` | A real screenshot of this product's UI is already in the repo | That screenshot in a quiet frame |
 
-### Execution & Contrast Rules
+Do not ask for images before building. Do not use Unsplash, picsum, placehold.co, a generated image, or a gray panel styled as a picture. If a real file arrives later, the marketing hero can switch to `photo` or `product`. Until then, stay on `type`.
+
+### Type-led composition
+
+Pasteable structure lives in `references/implementation-patterns.md`. This is the look:
+
+- Left-aligned display headline, two lines at most, `font-medium` or `font-normal`, the display clamp from Typography. No eyebrow above it. No centered hero.
+- One subhead under 20 words, narrower than the headline.
+- One primary button. A trust line only when the promise is real.
+- One proof column, separated by a hairline: one or two factual lines (who it is for, what happens next, a real hour or place). No icon tiles. No number you cannot source.
+- Three surfaces on a marketing page: the canvas, one `bg-muted` band, and one solid `bg-primary` close. That is the color story.
+- Features are short sentences in a divided list. Not a row of icon cards.
+- Auth and first-run are one narrow column on the canvas. No empty image panel beside the form.
+
+Dashboards, settings, forms, tables, and drawers stay on this same quiet canvas. Empty states use the icon tile in `references/interaction-language.md`.
+
+### When a real photograph is already in the repo
+
+Use these rules only for role `photo`. Otherwise stay on the type-led composition.
 
 - Always `relative overflow-hidden` on the section, `<Image fill className="object-cover" />`, and `absolute inset-0` on a protective overlay. A directional scrim that works in Tailwind v3 and v4 is `bg-[linear-gradient(to_right,rgb(12_10_9/0.88),rgb(12_10_9/0.62),rgb(12_10_9/0.28))]`. `bg-linear-to-r` is Tailwind v4 only. `bg-gradient-to-r` is Tailwind v3 only.
 - **Measure contrast.** Text over imagery passes WCAG AA (4.5:1 for body, 3:1 for large headlines) across the whole text block, including the 375px crop. Put solid white or solid near-black on the scrim. Do not fade the type with `/75` or `/85`.
@@ -227,11 +279,11 @@ Background images are a first-class storytelling tool for client and consumer ap
 
 ## Product and Page Archetypes
 
-- **SaaS marketing landing page:** Above-the-fold clarity (headline <= 2 lines, subhead < 20 words, one dominant CTA, trust micro-line, real product proof), immediate social proof below fold, alternating layout rhythm (never 4 identical 3-card rows), clear pricing access, FAQ near conversion, high-contrast closing CTA band.
+- **SaaS marketing landing page:** Above-the-fold clarity (left-aligned headline <= 2 lines, subhead < 20 words, one dominant CTA, one quiet proof column), a muted band, a divided feature list, clear pricing access, FAQ near conversion, one solid closing band. A photo or screenshot only when that file is already in the repo.
 - **Client-delivered operational web app:** Warm light-first workspace shell, plainly named routes grouped as in `references/interaction-language.md`, context next to every KPI, shape-matched skeletons, actionable empty states, mobile bottom tab bar for the daily routes.
 - **Onboarding flow:** One decision per screen, visible step counter (`Step 2 of 4`) + smooth progress bar, persistent Back and optional Skip affordances, arrival summary & subtle celebration on completion.
 - **Pricing page:** Usually 3 tiers, more only when the product really sells more. One isolated recommended tier (border + badge, no glow, no scale). Each card states the billing period and the amount that will be charged. `tabular-nums` prices, a promise you can keep directly beneath, FAQ below.
-- **Auth surface:** Minimal fields (email + password on sign-in; name + email + password on sign-up), split-screen brand moment or calm centered card, plain-language error recovery directly beneath inputs, optional SSO when supported.
+- **Auth surface:** Minimal fields (email + password on sign-in; name + email + password on sign-up), one narrow column on the canvas, plain-language error recovery directly beneath inputs, optional SSO when supported. A split photograph only when that file is already in the repo.
 - **Dashboard for non-technical users:** Contextual labels ("Revenue this month" not "MRR"), chart captions explaining what the chart proves in plain English, helpful tooltips, zero jargon ("Team members" not "Seats/Entities"), friendly empty states with a single clear CTA.
 - **Settings & profile pages:** Grouped sections with clear headings, inline confirmation right next to the Save button, explicit destructive confirmation modal (`Type DELETE` or explicit item name) for irreversible actions.
 
@@ -287,6 +339,7 @@ Use this baseline contract when the repo has no stronger existing design system:
 
 Before finishing any screen, run this self-critique:
 
+- [ ] **Art direction stated:** Subject, brand hue, neutral hue, type pair, and image role. With no image files, the role is `type` and the page looks finished. Example hues `162` / `75` left in only when they were chosen.
 - [ ] **Dials stated:** Design Variance, Motion Intensity, and Visual Density chosen for this brief and domain?
 - [ ] **60-30-10 & Tinted Neutrals:** One cohesive brand accent (10%), warm/cool tinted neutrals (60%/30%), zero rainbow palettes?
 - [ ] **Dark mode parity (if supported):** Deep non-black surfaces, desaturated accents, stepped elevation, FOUC prevented, AA contrast verified in both modes?
