@@ -26,7 +26,7 @@ Each rule has one home. Follow the home file when you implement. Do not invent a
 1. Inspect the project before proposing a visual direction:
 
 ```bash
-python /path/to/product-designer/scripts/product_audit.py <app-or-package-path>
+python3 /path/to/product-designer/scripts/product_audit.py <app-or-package-path>
 ```
 
 Treat the report as a hint list. `components/ui` primitives are skipped on purpose. A hit is a place to look, not an automatic rewrite.
@@ -140,7 +140,7 @@ Cover loading skeletons, empty states with a next step, plain-language errors, s
 - "Polish this onboarding flow so new users feel guided and confident."
 - "Redesign this pricing page so it is clear, scannable, and converts."
 - "Make this client dashboard feel clean and approachable for non-technical users."
-- "Add a full-bleed hero with a background image that still reads well on mobile."
+- "Make the marketing hero feel finished with no photos: type, one action, and one quiet proof column."
 - "Improve the empty and error states so they feel encouraging, not broken."
 - "Build the auth page as a calm centered form on the tinted canvas."
 - "Add dark mode to this SaaS app with proper semantic tokens and contrast."

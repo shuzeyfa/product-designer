@@ -124,6 +124,10 @@ SIGNAL_PATTERNS = {
 # AI-slop and developer-tool tells — 18 signals in total.
 # Note: `identical_feature_icons` (e.g., using the exact same <Star /> or <Zap /> icon
 # on every feature card) requires semantic inspection of rendered feature arrays.
+EXCESSIVE_RADIUS_RE = re.compile(
+    r'(?<![\w-])rounded-(?:3xl|4xl|\[[2-9](?:\.\d+)?rem\]|\[(?:2[4-9]|3\d|[4-9]\d)px\])(?![\w-])'
+)
+
 AI_SLOP_PATTERNS = {
     "sparkle_magic_icons": re.compile(
         r'\bSparkles?\b|\bSparkleIcon\b|\bWandIcon\b|\bMagicWand\b|\bwand-2\b|\bsparkle',
@@ -147,9 +151,7 @@ AI_SLOP_PATTERNS = {
     "glassmorphism": re.compile(
         r'\bbackdrop-blur-(?:md|lg|xl|2xl|3xl)\b',
     ),
-    "excessive_radius": re.compile(
-        r'\brounded-(?:3xl|4xl|\[[2-9](?:\.\d+)?rem\]|\[[4-9]\dpx\])\b',
-    ),
+    "excessive_radius": EXCESSIVE_RADIUS_RE,
     "orbs_blobs": re.compile(
         r'\borbs?\b|\bbokeh\b|\bblur-3xl\b|\bconic-gradient\b',
         re.IGNORECASE,
@@ -228,7 +230,7 @@ DARK_CLASS_RE = re.compile(r'\.dark\b|\[data-theme=["\']dark["\']\]|\bdark:')
 COLOR_SCHEME_RE = re.compile(r'prefers-color-scheme|color-scheme\s*:|light-dark\(')
 THEME_TOKEN_RE = re.compile(r'--(?:background|foreground|primary|card|border|muted)\s*:')
 THEME_TOGGLE_RE = re.compile(r'\buseTheme\b|\bsetTheme\b|\bThemeProvider\b|\bnext-themes\b|\bThemeToggle\b')
-HARDCODED_BW_RE = re.compile(r'(?<!dark:)\b(?:bg-white|bg-black|text-black|text-white)\b')
+HARDCODED_BW_RE = re.compile(r'(?<![\w:-])(?:bg-white|bg-black|text-black|text-white)\b')
 
 # Design psychology & typography craft regexes
 NAV_BLOCK_RE = re.compile(r'<nav\b[^>]*>.*?</nav>', re.DOTALL | re.IGNORECASE)
@@ -278,19 +280,20 @@ def ai_slop_hits(text: str) -> Counter:
     return hits
 
 
-def iter_files(root: Path, max_files: int) -> list[Path]:
-    """Collect UI files under *root*, pruning excluded directories before descending."""
+def iter_files(root: Path, max_files: int) -> tuple[list[Path], bool]:
+    """Collect UI files under *root*, pruning excluded directories before descending.
+    Returns the collected files and whether the max_files limit truncated the walk."""
     files: list[Path] = []
     for dirpath, dirs, filenames in os.walk(root):
         dirs[:] = sorted(d for d in dirs if d not in EXCLUDE_DIRS)
         current = Path(dirpath)
         for name in sorted(filenames):
             if len(files) >= max_files:
-                return files
+                return files, True
             path = current / name
             if path.suffix in UI_EXTENSIONS:
                 files.append(path)
-    return files
+    return files, False
 
 
 def read_text(path: Path) -> str:
@@ -308,6 +311,8 @@ def read_package(root: Path) -> tuple[dict[str, str], dict[str, str]]:
         data = json.loads(package_path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
         return {}, {}
+    if not isinstance(data, dict):
+        return {}, {}
     deps = {**(data.get("dependencies") or {}), **(data.get("devDependencies") or {})}
     scripts = data.get("scripts") or {}
     return deps, scripts
@@ -324,7 +329,7 @@ def score_file(text: str, is_primitive: bool = False) -> int:
 def analyze(root: Path, max_files: int) -> dict[str, Any]:
     root = root.resolve()
     deps, scripts = read_package(root)
-    files = iter_files(root, max_files)
+    files, truncated = iter_files(root, max_files)
 
     signal_counts: Counter = Counter()
     conversion_counts: Counter = Counter()
@@ -382,11 +387,12 @@ def analyze(root: Path, max_files: int) -> dict[str, Any]:
         for name, pattern in SIGNAL_PATTERNS.items():
             matches = len(pattern.findall(text))
             signal_counts[name] += matches
-            if matches and name in ("trust_signals", "onboarding", "auth", "pricing", "illustrations"):
-                key = "trust" if name == "trust_signals" else name
-                file_groups[key].add(rel)
-            if matches and name == "background_images":
-                file_groups["background_images"].add(rel)
+            if not is_primitive:
+                if matches and name in ("trust_signals", "onboarding", "auth", "pricing", "illustrations"):
+                    key = "trust" if name == "trust_signals" else name
+                    file_groups[key].add(rel)
+                if matches and name == "background_images":
+                    file_groups["background_images"].add(rel)
 
         for name, pattern in CONVERSION_PATTERNS.items():
             conversion_counts[name] += len(pattern.findall(text))
@@ -407,8 +413,8 @@ def analyze(root: Path, max_files: int) -> dict[str, Any]:
             top_files.append((score, file_path))
 
         # Missing visible labels on form controls
-        has_input = re.search(r'<(?:input|textarea|select)\b|placeholder=', text)
-        has_label = re.search(r'FormLabel|<label\b|htmlFor=|aria-label(?:ledby)?=|\bLabel\b', text)
+        has_input = re.search(r'<(?:input|Input|textarea|Textarea|select|Select)\b', text)
+        has_label = re.search(r'<(?:FormLabel|Label|label)\b|\bhtmlFor=|aria-label(?:ledby)?=', text)
         if file_path.suffix in {".tsx", ".jsx"} and not is_primitive and has_input and not has_label:
             file_groups["missing_labels"].add(rel)
 
@@ -418,7 +424,7 @@ def analyze(root: Path, max_files: int) -> dict[str, Any]:
         if is_css:
             theme_token_hits += len(THEME_TOKEN_RE.findall(text))
         theme_toggle_hits += len(THEME_TOGGLE_RE.findall(text))
-        if is_markup and not SIGNAL_PATTERNS["background_images"].search(text):
+        if is_markup and not is_primitive:
             bw_count = len(HARDCODED_BW_RE.findall(text))
             if bw_count >= 3:
                 hardcoded_bw_files.append((bw_count, rel))
@@ -517,6 +523,7 @@ def analyze(root: Path, max_files: int) -> dict[str, Any]:
     return {
         "root": str(root),
         "files_scanned": len(files),
+        "truncated": truncated,
         "detected_stack": detected_stack,
         "scripts": {
             k: scripts[k]
@@ -586,7 +593,7 @@ def build_quick_wins(
         advice = slop_advice.get(top_slop, f"Review '{top_slop}'.")
         wins.append(f"{advice} ({top_count} hit(s) outside components/ui.)")
     if missing_labels:
-        wins.append(f"Add a visible label to inputs in {len(missing_labels)} file(s) that only use placeholder text.")
+        wins.append(f"Add a visible label to form controls in {len(missing_labels)} file(s) where no label was detected.")
     if psychology["long_form_files"]:
         wins.append(
             f"Group the fields in {len(psychology['long_form_files'])} long form(s), "
@@ -618,6 +625,8 @@ def print_report(report: dict[str, Any]) -> None:
 
     print(f"\nProduct design audit: {report['root']}")
     print(f"Files scanned:        {report['files_scanned']}")
+    if report.get("truncated"):
+        print("                      (file limit reached; some files were skipped. Raise --max-files to scan all.)")
     stack = ", ".join(report["detected_stack"]) or "No known stack detected from package.json"
     print(f"Stack:                {stack}")
     print(
@@ -742,7 +751,7 @@ def print_report(report: dict[str, Any]) -> None:
         print("RADIUS USAGE")
         print(sep)
         for value, count in report["radii"]:
-            excessive = re.search(r'rounded-(?:3xl|4xl|\[[2-9](?:\.\d+)?rem\]|\[[4-9]\dpx\])', value)
+            excessive = EXCESSIVE_RADIUS_RE.search(value)
             flag = "  <- check: excessive for rectangular content" if excessive else ""
             print(f"  {value:<30} {count:>4}{flag}")
 

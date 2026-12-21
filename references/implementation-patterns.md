@@ -22,7 +22,7 @@ Dials live in `SKILL.md`. Color, type, and radius rules live in `design-language
 - **Forms:** `react-hook-form` + `zod` with shadcn `<FormLabel>` visible above every field.
 - **Motion:** `transition-[color,background-color,box-shadow,transform]`. Durations come from `motion-and-icons.md`. Do not add `transition-all`.
 - **Toasts:** `sonner` for nonblocking notes. Validation and payment failures stay inline next to the action.
-- **Fonts:** `next/font/google` or `next/font/local`, `display: "swap"`, subset `["latin"]`. The pair comes from `design-language.md`. Google faces used there: Fraunces, Newsreader, Figtree, Source Sans 3, Instrument Serif, Source Serif 4, Manrope, Outfit, Literata, Geist. Satoshi and Cabinet Grotesk are Fontshare files. Load those with `next/font/local` only when the license is in the repo.
+- **Fonts:** `next/font/google` or `next/font/local`, `display: "swap"`, subset `["latin"]`. The pair comes from `design-language.md`. Google faces used there: Fraunces, Newsreader, Figtree, Source Sans 3, Instrument Serif, Source Serif 4, Manrope, Outfit, Literata, Geist. Load a licensed local file with `next/font/local` only when the license is in the repo.
 - **Animation plugins:** `animate-in` needs `tailwindcss-animate` (v3) or `tw-animate-css` (v4). If neither is installed, use a CSS transition.
 
 ---
@@ -34,7 +34,9 @@ This is the only OKLCH sheet in the skill. `--input` clears 3:1 against the canv
 ```css
 /* app/globals.css — Tailwind v4. On v3, keep :root and .dark and map colors in the config.
    162 and 75 are the worked example for a calm green operations product.
-   Replace both hues from the art direction in design-language.md before shipping. */
+   Replace both hues from the art direction in design-language.md before shipping.
+   At saturated green and blue hues some L/C values sit slightly outside sRGB and are
+   gamut-mapped by the browser; contrast still clears AA after mapping. */
 @import "tailwindcss";
 
 :root {
@@ -61,7 +63,7 @@ This is the only OKLCH sheet in the skill. `--input` clears 3:1 against the canv
   --accent-foreground: oklch(0.24 0.03 var(--brand-hue));
   --destructive: oklch(0.55 0.2 25);
   --destructive-foreground: oklch(0.99 0 0);
-  --success: oklch(0.5 0.14 150);
+  --success: oklch(0.49 0.12 150);
   --success-foreground: oklch(0.99 0 0);
   --warning: oklch(0.72 0.15 75);
   --warning-foreground: oklch(0.32 0.06 75);
@@ -198,13 +200,25 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   const [resolvedTheme, setResolvedTheme] = React.useState<"light" | "dark">("light")
 
   React.useEffect(() => {
-    const stored = (localStorage.getItem("theme") as Theme | null) ?? "system"
+    let stored: Theme = "system"
+    try {
+      const value = localStorage.getItem("theme")
+      if (value === "light" || value === "dark" || value === "system") stored = value
+    } catch {
+      // localStorage can be unavailable (private mode); fall back to system.
+    }
     setThemeState(stored)
     setResolvedTheme(applyTheme(stored))
 
     const media = window.matchMedia("(prefers-color-scheme: dark)")
     const onChange = () => {
-      if ((localStorage.getItem("theme") ?? "system") === "system") {
+      let current: string | null = "system"
+      try {
+        current = localStorage.getItem("theme")
+      } catch {
+        // ignore storage failures
+      }
+      if ((current ?? "system") === "system") {
         setResolvedTheme(applyTheme("system"))
       }
     }
@@ -214,7 +228,11 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   const setTheme = (next: Theme) => {
     setThemeState(next)
-    localStorage.setItem("theme", next)
+    try {
+      localStorage.setItem("theme", next)
+    } catch {
+      // ignore storage failures; the theme still applies for this session.
+    }
     setResolvedTheme(applyTheme(next))
   }
 
@@ -241,13 +259,14 @@ import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
 import { useTheme } from "@/components/theme-provider"
 
 export function ThemeToggle() {
-  const { setTheme, resolvedTheme } = useTheme()
+  const { theme, setTheme, resolvedTheme } = useTheme()
 
   return (
     <DropdownMenu>
@@ -258,15 +277,17 @@ export function ThemeToggle() {
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="rounded-xl">
-        <DropdownMenuItem onClick={() => setTheme("light")}>
-          <Sun className="mr-2 h-4 w-4" /> Light
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setTheme("dark")}>
-          <Moon className="mr-2 h-4 w-4" /> Dark
-        </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => setTheme("system")}>
-          <Laptop className="mr-2 h-4 w-4" /> Match system
-        </DropdownMenuItem>
+        <DropdownMenuRadioGroup value={theme} onValueChange={(value) => setTheme(value as "light" | "dark" | "system")}>
+          <DropdownMenuRadioItem value="light">
+            <Sun className="mr-2 h-4 w-4" /> Light
+          </DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="dark">
+            <Moon className="mr-2 h-4 w-4" /> Dark
+          </DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="system">
+            <Laptop className="mr-2 h-4 w-4" /> Match system
+          </DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>
   )
@@ -289,7 +310,7 @@ The default is the type-led hero. Use a photograph or a product screenshot only 
 <section className="py-20 md:py-28">
   <div className="mx-auto grid max-w-6xl items-end gap-12 px-4 lg:grid-cols-12">
     <div className="lg:col-span-7">
-      <h1 className="max-w-xl text-balance text-[clamp(2.25rem,1.5rem+3vw,3.75rem)] font-medium leading-[1.05] tracking-tight text-foreground">
+      <h1 className="max-w-xl text-balance text-[clamp(2.25rem,1.5rem_+_3vw,3.75rem)] font-medium leading-[1.1] tracking-tight text-foreground">
         {headline}
       </h1>
       <p className="mt-6 max-w-md text-pretty text-lg leading-relaxed text-muted-foreground">
@@ -322,7 +343,7 @@ Use only when `{heroPhoto.src}` is already a file in this repo.
   <div className="absolute inset-0 bg-[linear-gradient(to_right,rgb(12_10_9/0.88),rgb(12_10_9/0.62),rgb(12_10_9/0.28))]" />
   <div className="relative z-10 mx-auto w-full max-w-6xl px-4 py-16 text-white">
     <div className="max-w-xl">
-      <h1 className="mb-4 text-balance text-[clamp(2.25rem,1.5rem+3vw,3.75rem)] font-bold leading-[1.1] tracking-tight">
+      <h1 className="mb-4 text-balance text-[clamp(2.25rem,1.5rem_+_3vw,3.75rem)] font-bold leading-[1.1] tracking-tight">
         {headline}
       </h1>
       <p className="mb-6 text-pretty text-lg leading-relaxed">{subhead}</p>
@@ -350,7 +371,7 @@ Use only when the photo file is already in the repo and a form must sit in the f
   </div>
   <div className="flex items-center px-6 py-16 sm:px-10 lg:px-14">
     <div className="max-w-md">
-      <h1 className="mb-4 text-balance text-[clamp(2.25rem,1.5rem+3vw,3.75rem)] font-bold leading-[1.1] tracking-tight text-foreground">
+      <h1 className="mb-4 text-balance text-[clamp(2.25rem,1.5rem_+_3vw,3.75rem)] font-bold leading-[1.1] tracking-tight text-foreground">
         {headline}
       </h1>
       <p className="mb-6 text-pretty text-lg leading-relaxed text-muted-foreground">{subhead}</p>
@@ -371,7 +392,7 @@ Use when a screenshot of this product is already in the repo. Keep the header sh
 ```tsx
 <section className="py-12 md:py-16">
   <div className="mx-auto max-w-5xl px-4 text-center">
-    <h1 className="mx-auto mb-4 max-w-3xl text-balance text-[clamp(2.25rem,1.5rem+3vw,3.75rem)] font-bold leading-[1.1] tracking-tight text-foreground">
+    <h1 className="mx-auto mb-4 max-w-3xl text-balance text-[clamp(2.25rem,1.5rem_+_3vw,3.75rem)] font-bold leading-[1.1] tracking-tight text-foreground">
       {headline}
     </h1>
     <p className="mx-auto mb-6 max-w-xl text-pretty text-lg leading-relaxed text-muted-foreground">
@@ -415,7 +436,7 @@ Default is a divided list, with no icons and no image. Use the figure below it o
 ```tsx
 <section className="border-t border-border py-16 md:py-24">
   <div className="mx-auto grid max-w-6xl gap-10 px-4 md:grid-cols-12">
-    <h2 className="text-balance text-[clamp(1.5rem,1.25rem+1vw,2rem)] font-medium leading-tight tracking-tight text-foreground md:col-span-4">
+    <h2 className="text-balance text-[clamp(1.5rem,1.25rem_+_1vw,2rem)] font-medium leading-tight tracking-tight text-foreground md:col-span-4">
       {featureTitle}
     </h2>
     <ul className="divide-y divide-border border-y border-border md:col-span-7 md:col-start-6">
@@ -440,7 +461,7 @@ Use this only when `{featureShot.src}` is already in the repo. Otherwise stop at
 <section className="py-16 md:py-24">
   <div className="mx-auto grid max-w-6xl grid-cols-1 items-center gap-10 px-4 lg:grid-cols-12">
     <div className="lg:col-span-5">
-      <h2 className="mb-4 text-balance text-[clamp(1.5rem,1.25rem+1vw,2rem)] font-bold leading-tight tracking-tight text-foreground">
+      <h2 className="mb-4 text-balance text-[clamp(1.5rem,1.25rem_+_1vw,2rem)] font-bold leading-tight tracking-tight text-foreground">
         {featureTitle}
       </h2>
       <p className="text-pretty leading-relaxed text-muted-foreground">{featureBody}</p>
@@ -564,7 +585,7 @@ One brand band. Text on the band is solid `text-primary-foreground` (the token a
 <section className="py-16 md:py-24">
   <div className="mx-auto max-w-5xl px-4">
     <div className="rounded-2xl bg-primary px-8 py-14 text-center text-primary-foreground md:px-14 md:py-16">
-      <h2 className="mx-auto mb-4 max-w-2xl text-balance text-[clamp(1.5rem,1.25rem+1vw,2.25rem)] font-bold leading-tight tracking-tight">
+      <h2 className="mx-auto mb-4 max-w-2xl text-balance text-[clamp(1.5rem,1.25rem_+_1vw,2.25rem)] font-bold leading-tight tracking-tight">
         {closingHeadline}
       </h2>
       <p className="mx-auto mb-8 max-w-xl text-pretty text-base">{closingBody}</p>
