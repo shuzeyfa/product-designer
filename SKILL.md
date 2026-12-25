@@ -1,6 +1,6 @@
 ---
 name: product-designer
-description: "End-to-end product design system for client-facing SaaS apps, consumer web products, marketing sites, onboarding flows, pricing pages, dashboards for non-technical users, and client-delivered web applications. Use when the user asks to make UI/UX/design/frontend feel premium, warm, trustworthy, approachable, clean, or client-ready; when editing TSX/JSX/CSS/Tailwind/shadcn/Radix interfaces for non-developer audiences; or when adding background images, soft layouts, onboarding flows, pricing sections, hero sections, auth surfaces, or any surface where the end user is a client, customer, or non-technical person."
+description: "End-to-end product design system for client-facing SaaS apps, consumer web products, marketing sites, onboarding flows, pricing pages, dashboards for non-technical users, and client-delivered web applications. Use when the user asks to make UI/UX/design/frontend feel premium, warm, trustworthy, approachable, clean, cinematic, or client-ready; when editing TSX/JSX/CSS/Tailwind/shadcn/Radix interfaces for non-developer audiences; or when adding a photographic hero, motion, soft layouts, onboarding flows, pricing sections, auth surfaces, or any surface where the end user is a client, customer, or non-technical person. Marketing and first-impression screens default to a large photograph, a short headline, one action, and image motion."
 ---
 
 # Product Designer
@@ -38,9 +38,9 @@ Treat the report as a hint list. `components/ui` primitives are skipped on purpo
 
 ## Design Dials
 
-Before writing classes, set three dials from 1 to 10. Defaults are Variance 4, Motion 3, Density 5. State those values in the work summary.
+Before writing classes, set three dials from 1 to 10. Defaults are Variance 4, Motion 4, Density 5. State those values in the work summary.
 
-**Brief keyword overrides:** If the brief mentions regulated, medical, healthcare, clinic, banking, finance, insurance, legal, or enterprise trust, pin Design Variance to 2–3 and Motion Intensity to 1–2. App interiors (dashboards, settings, forms, tables, drawers) always use Quiet Motion 1–2 and Variance 1–4, including when the marketing site is louder.
+**Brief keyword overrides:** If the brief mentions regulated, medical, healthcare, clinic, banking, finance, insurance, legal, or enterprise trust, pin Design Variance to 2–3 and Motion Intensity to 3 on marketing and first-run screens (one slow settle on the hero photograph, nothing else). App interiors (dashboards, settings, forms, tables, drawers) always use Quiet Motion 1–2 and Variance 1–4, including when the marketing site is louder.
 
 Domain postures (which dials fit healthcare, finance, marketplaces, launches) live in `references/design-language.md`.
 
@@ -52,13 +52,13 @@ How far the layout departs from a familiar product page.
 - **4–6 Balanced.** One asymmetric split and alternating photo or product sections. One featured pricing tier. Best for most client SaaS and consumer products.
 - **7–10 Distinctive.** Editorial type contrast, full-bleed art, asymmetric margins. Best for brand launches and lifestyle marketing. Do not use this variance on app chrome.
 
-### 2. Motion Intensity (default: 3)
+### 2. Motion Intensity (default: 4)
 
 Durations, easing, and what may move live in `references/motion-and-icons.md`. Use that table as written.
 
-- **1–2 Quiet.** Hover, focus, press, and skeletons only.
-- **3–5 Breathing.** Quiet, plus below-the-fold marketing reveals and one completion moment.
-- **6–10 Cinematic.** Breathing, plus marketing view transitions and a restrained hero treatment. Never on app interiors.
+- **1–2 Quiet.** Hover, focus, press, and skeletons only. The hero photograph stays still.
+- **3–5 Breathing.** Quiet, plus the hero photograph settling from `scale(1.06)` to `1`, below-the-fold marketing reveals, and one completion moment.
+- **6–10 Cinematic.** Breathing, plus a slow drift on the hero photograph and marketing view transitions. Never on app interiors.
 
 ### 3. Visual Density (default: 5)
 
@@ -79,11 +79,13 @@ Write these four lines in the work summary before any class. Then implement them
 1. **Subject.** One sentence: who it is for, and the place, object, or person it is about.
 2. **Palette.** `--brand-hue` and `--neutral-hue`, and why.
 3. **Type.** One display family and one body family, and why. Plus Jakarta Sans + DM Sans is not the default.
-4. **Image role.** `type`, `photo`, or `product`.
+4. **Image role.** `photo`, `product`, or `type`.
 
-`type` is the default. Most client builds have no photographs and no screenshots yet, and the page should still look finished. Use `photo` or `product` only when that file is already in the repo. Do not ask for images before building. Do not download stock, generate images, or point `src` at a placeholder service.
+`photo` is the default for marketing pages, launch pages, and the first screen a new person sees. The hero is a large photograph, a short headline, one action, and image motion. `product` is for a first screen whose job is to show this product's real UI. `type` is for a page about words (docs, a letter, a manifesto) and for an explicit request to use no photographs.
 
-Marketing, auth, and first-run use the type-led opening unless a real file exists. Dashboards, settings, forms, tables, and drawers stay quiet and light. An empty state uses a small icon tile.
+Do not stop to ask for images. Get one from the client, the repo, a free-license library, or an image generator, save it into the repo, and record where it came from. Sourcing, crop, and credit rules live in `references/design-language.md`. Never hotlink, and never ship a placeholder service.
+
+Dashboards, settings, forms, tables, and drawers stay quiet and light. An empty state uses a small icon tile.
 
 ## Workflow
 
@@ -103,9 +105,9 @@ Surface types: marketing or landing page, onboarding, client dashboard, pricing,
 
 Apply the art-direction lines above, then `references/design-language.md` for color, type, radius, spacing, shadow, and dark surfaces. Apply `references/interaction-language.md` for choice limits. Marketing pages use the strict limits. App screens keep every action the job needs, grouped so the next step is obvious.
 
-### 3. Open with type
+### 3. Open with a photograph
 
-The type-led composition lives in `references/design-language.md`. A missing photograph is not a blocker and not a hole in the layout. Use a photograph or a product screenshot only when the file is already in the repo, and keep text on a photograph readable.
+The image-led composition lives in `references/design-language.md`. A missing file is not a reason to ship a type-only hero. Source one photograph of this subject, keep the type short, and let the image move. Keep text on the photograph readable. Use the type-led opening only for image role `type`.
 
 ### 4. Design every state
 
@@ -116,11 +118,13 @@ Cover loading skeletons, empty states with a next step, plain-language errors, s
 - CTA wording, form labels, and nav scope: `references/interaction-language.md`.
 - Radius, type, color, and the tech-vibe ban: `references/design-language.md`.
 - What is allowed to move: `references/motion-and-icons.md`.
-- The hero is the type-led opening unless a real photo or a real product screenshot is already in the repo.
+- The hero is a photograph with a short headline and one action, unless the image role is `type` or `product`.
 
 ### 6. Verify like a product designer
 
 - Run the formatter, linter, typecheck, build, or test command the repo already uses.
+- Screenshot the running page and look at the images: `python3 /path/to/product-designer/scripts/screenshot.py <url>`. Fix what is wrong, then shoot once more. A code scan cannot tell whether a first screen looks good.
+- Run the first-impression check in `references/design-language.md`.
 - Walk the flow as the client seeing it for the first time, at a desktop width and at 320px.
 - Check contrast on images, clipped text, lost CTAs, and broken form states.
 - When dark mode exists, check text, borders, and focus rings in both themes.
@@ -129,6 +133,7 @@ Cover loading skeletons, empty states with a next step, plain-language errors, s
 ## Bundled Resources
 
 - `scripts/product_audit.py` scans stack, images, radius, raw colors, dark-mode readiness, AI-slop hints, form-label hints, and performance hints. It skips `components/ui` and `components/primitives`.
+- `scripts/screenshot.py` saves desktop and mobile screenshots and reports sideways scroll and broken images. It needs Python Playwright.
 - `references/design-language.md` is the visual system.
 - `references/implementation-patterns.md` is pasteable structure. Replace every `{placeholder}` with this product's real facts.
 - `references/interaction-language.md` is behavior, copy, and the marketing-vs-app scope.
@@ -140,7 +145,8 @@ Cover loading skeletons, empty states with a next step, plain-language errors, s
 - "Polish this onboarding flow so new users feel guided and confident."
 - "Redesign this pricing page so it is clear, scannable, and converts."
 - "Make this client dashboard feel clean and approachable for non-technical users."
-- "Make the marketing hero feel finished with no photos: type, one action, and one quiet proof column."
+- "Build the marketing hero as a full-bleed photograph, one short line, and one action, with the image settling in."
+- "The docs page is about the words. Keep it type-led."
 - "Improve the empty and error states so they feel encouraging, not broken."
 - "Build the auth page as a calm centered form on the tinted canvas."
 - "Add dark mode to this SaaS app with proper semantic tokens and contrast."

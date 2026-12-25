@@ -1,4 +1,4 @@
 interface:
   display_name: "Product Designer"
   short_description: "Build client apps, SaaS products, and consumer-facing web experiences with world-class design"
-  default_prompt: "Use $product-designer to design or build a polished client app, SaaS product, landing page, onboarding flow, pricing page, or consumer-facing web experience. Set the variance, motion, and density dials, then state the subject, hues, type pair, and image role before writing classes. When the project has no photos, build the type-led page. Do not ask for images and do not use stock or generated stand-ins."
+  default_prompt: "Use $product-designer to design or build a polished client app, SaaS product, landing page, onboarding flow, pricing page, or consumer-facing web experience. Set the variance, motion, and density dials, then state the subject, hues, type pair, and image role before writing classes. Open marketing and first-run screens with a large licensed photograph saved into the repo, a short headline, one action, and image motion. Keep app interiors calm. Screenshot the result and fix what looks wrong."

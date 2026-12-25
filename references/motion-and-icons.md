@@ -8,6 +8,7 @@ Use this reference before adding transitions, loaders, hover feedback, page reve
 
 Calibrate animation scope directly to the **Motion Intensity dial** chosen in `SKILL.md`:
 
+- **Hero photograph (3 and up):** on load, `scale(1.06)` to `1` over `1.6s`, once, `cubic-bezier(0.16, 1, 0.3, 1)`. At 6 and up it may then drift between `1` and `1.04` over `20s`, with a pause control. Only the image moves: headline and button are visible from the first paint. This is the one exception to the 480ms limit.
 - **1–2 · Quiet (CSS Transitions Only):** Hover color/shadow transitions (`150ms ease-out`), `:active` tactile press, `focus-visible` rings, `animate-pulse` skeletons, inline save checkmarks. No scroll reveals. No route entrance animations.
 - **3–5 · Breathing (Default Client SaaS):** Quiet, plus marketing scroll reveals below the fold (`20px` Y, `480ms ease-out`, `once: true`, stagger `60ms`, at most 6 items), onboarding step cross-fades (`240ms`), and one milestone celebration.
 - **6–10 · Cinematic (Brand Launch & Editorial Only):** Breathing, plus marketing view transitions (`240ms`), shared-element layout motion, and a slow ambient hero drift (`10s ease-in-out`). Parallax stays under a 20% speed delta.
@@ -32,6 +33,7 @@ If all three answers are no, delete the animation.
 - **Never use `ease-in` for UI entrances.** `ease-in` starts sluggishly and speeds up abruptly at the end, making controls feel unresponsive. Always use **`ease-out`** (`cubic-bezier(0.16, 1, 0.3, 1)` or `ease-out`) for elements entering the viewport or opening (`Dialog`, `Dropdown`, `Drawer`), so motion starts snappily and settles smoothly.
 - **Never animate from `scale(0)`.** Real objects do not materialize from a mathematical zero point. Start popovers, tooltips, and dialogs from **`scale(0.94)` to `scale(0.97)`** paired with `opacity: 0`.
 - **Anchor `transform-origin` to the trigger.** Dropdowns and popovers should scale outward from the button corner that opened them (`origin-top-right`, Radix `--radix-popover-content-transform-origin`), never floating out of the center of the screen.
+- **Page loader:** only when a route takes longer than about 300ms. One small mark in the brand color, never a timed splash screen. `loading.dev` is an optional source of spinners; use one style per product.
 - **The 300ms responsiveness rule:** Micro-interactions, button feedback, dropdowns, and dialogs stay under `300ms` (`120–240ms`). Marketing scroll reveals are `480ms`. Completion celebrations are `480ms`. Nothing else runs longer.
 - **Interruptible motion:** Never lock UI clicks until a closing or switching animation finishes. Transitions must reverse cleanly mid-flight if the user clicks again.
 - **One intentional animation per viewport:** Never make cards, badges, headlines, and background gradients compete simultaneously.
@@ -40,7 +42,7 @@ If all three answers are no, delete the animation.
 
 ## Motion Anti-Patterns — Never Ship
 
-- **Scroll-triggered fade-ins above the fold.** The hero headline, subhead, CTA, and hero image must be immediately painted (`opacity: 1`) on load — zero entrance delay blocking LCP.
+- **Scroll-triggered fade-ins above the fold.** The hero headline, subhead, CTA, and hero image must be immediately painted (`opacity: 1`) on load — zero entrance delay blocking LCP. The hero photograph may move with `transform`; it may not fade in.
 - **Layout-shifting card hover lifts (`hover:scale-105`, `hover:-translate-y-1`).** Shifting pricing cards or feature tiles under the pointer feels jittery and gimmicky. Use `hover:shadow-md` or `hover:border-primary/40` instead.
 - **Uniform `transition-all`.** Animating `all` accidentally transitions widths, paddings, and dark-mode theme switches unexpectedly. Always specify properties (`transition-[background-color,box-shadow,transform]`).
 - **Slow stagger waves (`150ms+` per item).** Six cards at 150ms delay leave the last card invisible for 900ms+. Cap staggers at `50–60ms` and cap step count at `6` items.

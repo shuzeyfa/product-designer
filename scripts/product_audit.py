@@ -199,7 +199,7 @@ AI_SLOP_PATTERNS = {
         r'|className=["\'][^"\']*\b(?:uppercase|tracking-(?:wide|wider|widest))\b[^"\']*\bfont-mono\b',
     ),
     "stock_or_placeholder_photos": re.compile(
-        r'images\.unsplash\.com|source\.unsplash\.com|picsum\.photos|placehold\.co'
+        r'images\.unsplash\.com|source\.unsplash\.com|images\.pexels\.com|cdn\.pixabay\.com|upload\.wikimedia\.org|picsum\.photos|placehold\.co'
         r'|via\.placeholder\.com|placeholder\.com|loremflickr\.com|pravatar\.cc|ui-avatars\.com',
         re.IGNORECASE,
     ),
@@ -472,6 +472,10 @@ def analyze(root: Path, max_files: int) -> dict[str, Any]:
     top_files.sort(reverse=True, key=lambda item: item[0])
     hardcoded_bw_files.sort(reverse=True)
 
+    # One glass bar is allowed; more than one is flagged.
+    if ai_slop_counts["glassmorphism"] == 1:
+        del ai_slop_counts["glassmorphism"]
+
     total_slop_hits = sum(ai_slop_counts.values())
     total_positive_signals = (
         sum(signal_counts.values())
@@ -586,7 +590,7 @@ def build_quick_wins(
         "decorative_live_dots": "Remove decorative LIVE dots that are not a real connection status.",
         "developer_tool_signals": "Remove all-caps eyebrow labels and command-palette hints from the marketing UI.",
         "mono_as_chrome": "Take monospace off buttons, badges, and headings. Keep it on code and IDs.",
-        "stock_or_placeholder_photos": "Remove stock and placeholder image URLs. Use the type-led layout instead of a stand-in picture.",
+        "stock_or_placeholder_photos": "Download licensed photos into public/photos, record them in CREDITS.md, and remove hotlinked or placeholder URLs.",
     }
     if ai_slop_counts:
         top_slop, top_count = ai_slop_counts.most_common(1)[0]

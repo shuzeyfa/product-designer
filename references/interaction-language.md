@@ -29,6 +29,7 @@ Marketing pages and app screens follow different choice limits. Visual styling o
 - **One action, one label.** Use the same words everywhere that action appears. Do not mix `"Get started"`, `"Try free"`, and `"Create account"` for one destination.
 - **Errors never blame the user.** Empty screens and waiting states read like a calm assistant.
 - **Irreversible actions get an explicit second step.** Name the object that will disappear. The confirm control asks them to type the workspace or record name. Cancel takes initial focus.
+- **Slide to confirm is for one deliberate, consequential action on touch screens** (send a payment, cancel a booking). It never replaces the typed confirmation for deleting data, it works from the keyboard, and everyday saves stay ordinary buttons.
 - **Confirmation sits beside the action.** Inline `"Changes saved"` next to Save.
 - **Layout stays still while loading.** Reserve button width during spinners.
 - **Mobile is its own layout.** One column, thumb-reachable navigation, bottom drawers. From `sm` up, a primary label stays on one line (`sm:whitespace-nowrap`). Below that, the button is `w-full` so a long label is not clipped.

@@ -302,9 +302,46 @@ Screenshots on a dark canvas: `dark:brightness-95` or a second `<Image className
 
 ## Heroes
 
-The default is the type-led hero. Use a photograph or a product screenshot only when that file is already in the repo. Do not invent a `src`. Padding below is density 3–4. The headline uses the display clamp from `design-language.md`. The primary button is `w-full sm:w-auto` and `sm:whitespace-nowrap`.
+The default for marketing and first-run screens is the image-led hero. Source the file as described in `design-language.md`, save it to `public/photos/`, then point `{heroPhoto.src}` at it.
 
-### Type-led
+### Image-led (default)
+
+```css
+/* app/globals.css */
+@keyframes hero-settle { from { transform: scale(1.06); } to { transform: scale(1); } }
+.hero-settle { animation: hero-settle 1.6s cubic-bezier(0.16, 1, 0.3, 1) both; }
+@media (prefers-reduced-motion: reduce) { .hero-settle { animation: none; } }
+```
+
+```tsx
+<section className="relative flex min-h-[88svh] items-end overflow-hidden">
+  <Image src={heroPhoto.src} alt="" fill priority sizes="100vw" className="hero-settle object-cover object-center" />
+  <div className="absolute inset-0 bg-[linear-gradient(to_top,rgb(12_10_9/0.85),rgb(12_10_9/0.55)_45%,rgb(12_10_9/0.15))]" />
+  <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-16 pt-32 text-white md:pb-24">
+    <h1 className="max-w-2xl text-balance text-[clamp(2.25rem,1.5rem_+_3vw,3.75rem)] font-medium leading-[1.1] tracking-tight">
+      {headline}
+    </h1>
+    <p className="mt-4 max-w-md text-pretty text-lg leading-relaxed">{subhead}</p>
+    <Button size="lg" className="mt-8 h-12 w-full rounded-lg bg-white px-8 text-base font-medium text-stone-950 hover:bg-white/90 sm:w-auto sm:whitespace-nowrap">
+      {primaryCta}
+    </Button>
+  </div>
+</section>
+```
+
+Check contrast over the brightest part of the real photograph at 375px and 1440px.
+
+### Glass header (optional, one per page)
+
+```tsx
+<header className="absolute inset-x-0 top-0 z-40 px-4 pt-4">
+  <nav aria-label="Main" className="mx-auto flex max-w-6xl items-center justify-between rounded-xl border border-white/20 bg-stone-950/70 px-4 py-2 text-white supports-[backdrop-filter]:bg-stone-950/45 supports-[backdrop-filter]:backdrop-blur-md">
+    {navContent}
+  </nav>
+</header>
+```
+
+### Type-led (words-first pages only)
 
 ```tsx
 <section className="py-20 md:py-28">
@@ -333,36 +370,9 @@ The default is the type-led hero. Use a photograph or a product screenshot only 
 
 One `bg-muted` band may follow, with a single sentence in `max-w-xl`. The closing band is the only solid `bg-primary` surface.
 
-### Full-bleed photograph
-
-Use only when `{heroPhoto.src}` is already a file in this repo.
-
-```tsx
-<section className="relative flex min-h-[70vh] items-center overflow-hidden">
-  <Image src={heroPhoto.src} alt="" fill priority sizes="100vw" className="object-cover object-center" />
-  <div className="absolute inset-0 bg-[linear-gradient(to_right,rgb(12_10_9/0.88),rgb(12_10_9/0.62),rgb(12_10_9/0.28))]" />
-  <div className="relative z-10 mx-auto w-full max-w-6xl px-4 py-16 text-white">
-    <div className="max-w-xl">
-      <h1 className="mb-4 text-balance text-[clamp(2.25rem,1.5rem_+_3vw,3.75rem)] font-bold leading-[1.1] tracking-tight">
-        {headline}
-      </h1>
-      <p className="mb-6 text-pretty text-lg leading-relaxed">{subhead}</p>
-      <Button size="lg" className="h-12 w-full rounded-lg bg-white px-8 text-base font-medium text-stone-950 hover:bg-white/90 sm:w-auto sm:whitespace-nowrap">
-        {primaryCta}
-      </Button>
-      <p className="mt-3 text-sm">{trustLine}</p>
-    </div>
-  </div>
-</section>
-```
-
-`min-h-[70vh]` leaves room for the headline and the CTA on a laptop. Solid white type sits on the dark side of the scrim. Check the 375px crop. `{heroPhoto.src}` is a file in this repo. A video background needs a `poster`, `muted`, `playsInline`, and a static poster when `usePrefersReducedMotion()` is true.
-
-The type-led page does not add a gradient wash. One `bg-muted` band is the quiet surface. No blurred orbs.
-
 ### Split photograph
 
-Use only when the photo file is already in the repo and a form must sit in the first viewport. On small screens the photograph comes first and the copy follows, full width. Auth and first-run stay on the type-led column when there is no file.
+Use when a form must sit in the first viewport. On small screens the photograph comes first and the copy follows, full width. Without a usable photograph, use the type-led column.
 
 ```tsx
 <section className="grid lg:min-h-[80vh] lg:grid-cols-2">
@@ -431,7 +441,7 @@ For Variance 4–6, put the copy on the left and this same framed screenshot on 
 
 ## Feature Section
 
-Default is a divided list, with no icons and no image. Use the figure below it only when a real photo or a real screenshot is already in the repo.
+Default is a divided list, with no icons and no image. Use the figure below it when you have a sourced photograph or a real screenshot.
 
 ```tsx
 <section className="border-t border-border py-16 md:py-24">
@@ -455,7 +465,7 @@ Three to five rows. `{feature.title}` names the behavior. `{feature.body}` is on
 
 ### With a real file
 
-Use this only when `{featureShot.src}` is already in the repo. Otherwise stop at the divided list.
+Use this when `{featureShot.src}` is a sourced photograph or a real screenshot saved in the repo. Otherwise stop at the divided list.
 
 ```tsx
 <section className="py-16 md:py-24">
@@ -604,7 +614,7 @@ Use the same `{primaryCta}` string as the hero.
 
 ## Auth
 
-Email and password on sign-in. Extra questions wait until after signup. The "Forgot password?" control is at least 44px tall. The quote is a real customer or it is omitted. Place the form in one `max-w-md` column on the canvas. Use the split photograph only when that file is already in the repo.
+Email and password on sign-in. Extra questions wait until after signup. The "Forgot password?" control is at least 44px tall. The quote is a real customer or it is omitted. Place the form in one `max-w-md` column on the canvas. Use the split photograph when sign-in is the public entrance.
 
 ```tsx
 <div className="space-y-1.5">
@@ -707,6 +717,78 @@ const canDelete = confirmation === workspaceName
 
 ---
 
+## Branded Loader
+
+```tsx
+// app/loading.tsx
+export default function Loading() {
+  return (
+    <div role="status" className="flex min-h-[50vh] items-center justify-center">
+      <span aria-hidden="true" className="h-8 w-8 rounded-full border-2 border-muted border-t-primary motion-safe:animate-spin" />
+      <span className="sr-only">Loading</span>
+    </div>
+  )
+}
+```
+
+---
+
+## Slide to Confirm
+
+A native range input, so dragging, arrow keys, and screen readers work without a library. Rules for when to use it are in `interaction-language.md`.
+
+```tsx
+"use client"
+
+import * as React from "react"
+
+export function SlideToConfirm({ label, onConfirm }: { label: string; onConfirm: () => void }) {
+  const [value, setValue] = React.useState(0)
+  const done = React.useRef(false)
+  const fromStart = React.useRef(false)
+
+  function release(deliberate: boolean) {
+    if (deliberate && value >= 95 && !done.current) {
+      done.current = true
+      setValue(100)
+      onConfirm()
+    } else if (!done.current) {
+      setValue(0)
+    }
+  }
+
+  return (
+    <label className="block rounded-xl border border-input bg-muted p-3">
+      <span className="block text-center text-sm font-medium text-foreground">{label}</span>
+      <input
+        type="range"
+        min={0}
+        max={100}
+        step={5}
+        value={value}
+        onChange={(event) => {
+          if (!done.current) setValue(Number(event.target.value))
+        }}
+        onPointerDown={(event) => {
+          const box = event.currentTarget.getBoundingClientRect()
+          fromStart.current = event.clientX - box.left < box.width * 0.2
+        }}
+        onPointerUp={() => release(fromStart.current)}
+        onPointerCancel={() => !done.current && setValue(0)}
+        onKeyDown={(event) => event.key === "Enter" && release(true)}
+        aria-valuetext={value >= 95 ? "Ready. Release or press Enter to confirm" : `${value} percent`}
+        className="mt-2 h-11 w-full cursor-grab accent-primary"
+      />
+      <span className="block text-center text-xs text-muted-foreground">Slide to the end, then release or press Enter</span>
+    </label>
+  )
+}
+```
+
+If the action can fail, remount the control with a new `key` so the person can try again.
+
+---
+
 ## Notices and Footer
 
 - **Inline alert:** form-level errors, billing warnings, and recovery steps. Include an icon and a sentence. Color is not the only signal.
@@ -721,7 +803,7 @@ const canDelete = confirmation === workspaceName
 2. `app/globals.css` and `app/layout.tsx` — fonts, tokens, and whether `next-themes` is already mounted.
 3. `components/ui/*` — radius, button, card, and input classes. Change those once instead of overriding them on every call.
 4. The route you are editing — labels, empty, loading, and error states.
-5. `public/` — real screenshots and logos. Skip any sample that needs an asset you do not have.
+5. `public/` — existing photographs, screenshots, and logos. Source a missing photograph; never invent a logo or a product screenshot.
 
 ## Quality Bar
 

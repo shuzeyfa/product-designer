@@ -48,7 +48,7 @@ Left unguided, AI coding agents fall into two failure modes on client-facing wor
 1. **Generic AI Slop:** Purple-by-default gradients, glassmorphism stacked over blurs, sparkle icons (`✨`) on automation, fake placeholder metrics, and vague copy like *"seamless, next-generation solution."*
 2. **The "Tech Vibe":** Developer-tool tropes (`uppercase tracking-widest` eyebrows everywhere, `font-mono` chrome, dark-first canvases, `⌘K` command palettes as main navigation, version tags in the hero) applied to products built for clinic managers, business owners, and everyday consumers.
 
-`SKILL.md` prevents both with configurable **Design Dials** (Variance, Motion, Density), a per-product art direction (subject, brand and neutral hue, type pair, and image role) chosen before any classes, light-first OKLCH token roles with accessible dark mode parity, marketing-vs-app choice limits, and an automated audit scanner. The default page is type-led and finished with no photographs. A photo or a product screenshot is used only when that file is already in the repo. Stock and generated stand-ins are not. Dashboards, settings, and forms stay quiet and light.
+`SKILL.md` prevents both with configurable **Design Dials** (Variance, Motion, Density), a per-product art direction (subject, brand and neutral hue, type pair, and image role) chosen before any classes, light-first OKLCH token roles with accessible dark mode parity, marketing-vs-app choice limits, and an automated audit scanner. Marketing and first-run screens open with a large photograph, very little type, one action, and image motion. Photos come from the client, free-license libraries, or generation, and are saved into the repo with their source recorded. Dashboards, settings, and forms stay quiet and light.
 
 ---
 
@@ -61,6 +61,7 @@ Left unguided, AI coding agents fall into two failure modes on client-facing wor
 | `references/implementation-patterns.md` | Pasteable Next.js + Tailwind (v3/v4 compatible) + shadcn/ui section patterns and OKLCH theme sheet |
 | `references/interaction-language.md` | Behavior & copy — marketing-vs-app choice limits, CTA labels, forms, states, accessibility, and touch targets |
 | `references/motion-and-icons.md` | Motion durations & easing, `prefers-reduced-motion`, icon sizing contract, and illustration policy |
+| `scripts/screenshot.py` | Desktop and mobile screenshots, sideways-scroll and broken-image checks (needs Python Playwright) |
 | `scripts/product_audit.py` | Python audit scanner (skips `components/ui` and `components/primitives`) |
 
 ---
@@ -109,7 +110,7 @@ Make this client dashboard feel clean and approachable for non-technical users.
 ```
 
 ```text
-Make the marketing hero feel finished with no photos: type, one action, and one quiet proof column.
+Build the landing page with a beautiful full-screen photo, a few words, and a gentle animation.
 ```
 
 ```text
